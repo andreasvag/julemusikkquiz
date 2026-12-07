@@ -6,7 +6,14 @@
 <title>Andys julemusikkquiznøtt</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="./julemusikkquiz.css?v=4">
+<link rel="stylesheet" href="./julemusikkquiz.css?v=6">
+<style id="neon-final-tuning">
+.star-halo{opacity:.075!important;filter:blur(13px)!important}
+.star-outer-glow{stroke-width:15!important;opacity:.18!important;filter:blur(7px)!important}
+.star-tube{stroke-width:9px!important;filter:drop-shadow(0 0 2px #fff3a0) drop-shadow(0 0 6px #ffd21c) drop-shadow(0 0 12px #ffb700)!important}
+.star-core{stroke-width:4px!important}
+.tree-outer-glow{opacity:.14!important}
+</style>
 </head>
 <body>
 <div id="toast" class="hidden"></div>
@@ -23,19 +30,31 @@
 <!-- Treet tegnes først. Stjernen tegnes sist og ligger derfor visuelt foran. -->
 <svg class="neon" viewBox="0 0 300 420" aria-label="Neonjuletre">
 <defs>
-<path id="treeShape" d="M144 120 C174 117 181 121 158 128 C118 139 87 132 108 148 C126 162 185 151 204 160 C226 171 207 184 180 187 C145 191 96 181 83 195 C69 216 218 198 235 223 C250 247 80 232 60 258 C40 284 231 264 265 294 C292 319 54 310 30 339 C8 365 253 362 276 352"/>
-<path id="starShape" d="M150 12 L162 47 H199 L169 69 L181 104 L150 83 L119 104 L131 69 L101 47 H138 Z"/>
+<path id="treeShape" fill="none" d="
+M144 130
+C174 127 184 133 158 141
+C126 151 89 146 102 161
+C119 179 188 163 210 176
+C232 189 220 203 186 208
+C145 214 88 200 73 217
+C57 229 209 211 235 233
+C252 257 79 240 59 264
+C39 289 230 269 265 298
+C292 323 53 316 29 342
+C9 365 249 365 276 354
+"/>
+<path id="starShape" fill="none" d="M150 12 L162 47 H199 L169 69 L181 104 L150 83 L119 104 L131 69 L101 47 H138 Z"/>
 </defs>
 <!-- Tre bak -->
-<use href="#treeShape" class="tree-outer-glow" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#treeShape" class="tree-mid-glow" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#treeShape" class="tree-tube" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#treeShape" class="tree-core" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#treeShape" class="tree-outer-glow" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#treeShape" class="tree-mid-glow" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#treeShape" class="tree-tube" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#treeShape" class="tree-core" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <!-- Stjerne foran -->
-<ellipse class="star-halo" cx="150" cy="60" rx="65" ry="58"/>
-<use href="#starShape" class="star-outer-glow" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#starShape" class="star-tube" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#starShape" class="star-core" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse class="star-halo" cx="150" cy="57" rx="58" ry="43"/>
+<use href="#starShape" class="star-outer-glow" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#starShape" class="star-tube" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#starShape" class="star-core" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 
 <div class="word-panel"><div id="wordDisplay" class="word hidden"></div><div id="anagramDisplay" class="anagram hidden"></div></div>
