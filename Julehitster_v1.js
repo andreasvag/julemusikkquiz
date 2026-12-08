@@ -30,7 +30,8 @@ const state = {
     basePosition: 0,
     baseTimestamp: 0,
     isPlaying: false,
-    fadeGeneration: 0
+    fadeGeneration: 0,
+    teams: [], activeTeamIndex: 0, guessYear: null, placementCorrect: null, decisionPending: false, gameLog: [], winnerTeamId: null
 };
 
 function extractPlaylistId(value) {
@@ -61,6 +62,11 @@ function cfg() {
         background: +(saved.background || 18) / 100,
         min: +(saved.min || 1950),
         max: +(saved.max || 2026),
+        teamCount: Math.max(2, Math.min(8, +(saved.teamCount || 4))),
+        teamNames: Array.isArray(saved.teamNames) ? saved.teamNames : ['Lag 1','Lag 2','Lag 3','Lag 4'],
+        victoryTarget: Math.max(3, +(saved.victoryTarget || 8)),
+        artistBonus: saved.artistBonus !== false,
+        titleBonus: saved.titleBonus !== false,
         redirect: location.origin + location.pathname
     };
 }
@@ -262,6 +268,7 @@ async function loadPlaylist() {
     const cache = answerCache();
     state.songs.forEach(song => cache[song.uri] && Object.assign(song, cache[song.uri]));
     state.unused = playableSongs();
+    initializeOriginalGame();
     updateRoundHeader();
     renderAudit();
     timeline();
@@ -441,11 +448,13 @@ function updateRoundHeader() {
 }
 
 function controls() {
+    const original = cfg().mode === 'original';
     $('#start').disabled = !state.roundReady || state.roundStarted;
     $('#play').disabled = !state.roundStarted;
     $('#backgroundVolume').disabled = !state.roundStarted;
-    $('#reveal').disabled = !state.roundStarted || state.answerShown;
-    $('#next').disabled = state.finished || !state.current || state.nextTransition;
+    $('#reveal').disabled = !state.roundStarted || state.answerShown || (original && state.guessYear === null);
+    $('#next').disabled = original || state.finished || !state.current || state.nextTransition;
+    $('#resolveRound').disabled = !original || !state.decisionPending;
 }
 
 async function prepare() {
@@ -466,11 +475,17 @@ async function prepare() {
     state.roundStarted = false;
     state.answerShown = false;
     state.backgroundMode = false;
+    state.guessYear = null;
+    state.placementCorrect = null;
+    state.decisionPending = false;
+    $('#originalDecision').classList.add('hidden');
+    $('#artistCorrect').checked = false;
+    $('#titleCorrect').checked = false;
     updateRoundHeader();
     $('#clock').classList.add('clock-hidden');
     $('#answer').classList.add('hidden');
     $('#mystery').classList.remove('hidden');
-    $('#status').textContent = 'Gjør dere klare.';
+    $('#status').textContent = cfg().mode === 'original' ? `${activeTeam().name} gjør seg klar og plasserer kortet.` : 'Gjør dere klare.';
     $('#next').innerHTML = '<i class="fas fa-step-forward"></i>Neste låt';
     controls();
     return true;
@@ -500,8 +515,11 @@ async function startRound() {
 
 function reveal() {
     if (!state.roundStarted || state.answerShown) return;
+    if (cfg().mode === 'original' && state.guessYear === null) {
+        toast('Marker først lagets plassering på tidslinjen.', true);
+        return;
+    }
     state.answerShown = true;
-    if (!state.revealed.some(song => song.uri === state.current.uri)) state.revealed.push(state.current);
     $('#mystery').classList.add('hidden');
     $('#answer').classList.remove('hidden');
     $('#cover').src = state.current.image;
@@ -509,8 +527,21 @@ function reveal() {
     $('#answerTitle').textContent = state.current.displayTitle;
     $('#answerArtist').textContent = state.current.artist;
     $('#answerAlbum').textContent = state.current.album;
-    timeline();
-    historyList();
+
+    if (cfg().mode === 'original') {
+        state.placementCorrect = checkPlacement(activeTeam(), state.guessYear, state.current.year);
+        state.decisionPending = true;
+        const result = $('#guessResult');
+        result.className = `guess-result ${state.placementCorrect ? 'correct' : 'wrong'}`;
+        result.textContent = state.placementCorrect
+            ? `Riktig plassert! ${state.current.year} passer i valgt intervall.`
+            : `Feil plassert. Låten er fra ${state.current.year} og går i skrotebunken.`;
+        $('#originalDecision').classList.remove('hidden');
+    } else {
+        if (!state.revealed.some(song => song.uri === state.current.uri)) state.revealed.push(state.current);
+        timeline();
+        historyList();
+    }
     controls();
 }
 
@@ -572,7 +603,7 @@ async function toggleBackgroundVolume() {
 function timeline() {
     const config = cfg();
     const element = $('#timeline');
-    element.querySelectorAll('.tick,.marker,.timeline-callout').forEach(item => item.remove());
+    element.querySelectorAll('.tick,.marker,.timeline-callout,.guess-marker').forEach(item => item.remove());
     const span = Math.max(1, config.max - config.min);
     for (let year = Math.ceil(config.min / 10) * 10; year <= config.max; year += 10) {
         const tick = document.createElement('div');
@@ -581,42 +612,37 @@ function timeline() {
         tick.innerHTML = `<span>${year}</span>`;
         element.append(tick);
     }
-
-    const sorted = [...state.revealed].sort((a, b) => a.year - b.year);
-    const recentPositions = [];
-    sorted.forEach(song => {
+    const songs = cfg().mode === 'original' ? activeTeam().cards : state.revealed;
+    [...songs].sort((a,b)=>a.year-b.year).forEach((song,index) => {
         const x = Math.max(2, Math.min(98, 2 + ((song.year - config.min) / span) * 96));
-        const nearby = recentPositions.filter(previous => Math.abs(previous.x - x) < 7);
-        const usedLanes = new Set(nearby.map(previous => previous.lane));
-        const lane = [0, 1, 2].find(candidate => !usedLanes.has(candidate)) ?? (nearby.length % 3);
-        recentPositions.push({x, lane});
-
         const marker = document.createElement('div');
-        marker.className = `marker marker-lane-${lane}`;
+        marker.className = `marker ${cfg().mode === 'original' ? 'team-card' : ''}`;
         marker.style.left = `${x}%`;
+        marker.style.top = index % 3 === 0 ? '3px' : index % 3 === 1 ? '119px' : '151px';
         marker.innerHTML = `<img src="${song.image}" alt=""><span class="marker-year">${song.year}</span>`;
         marker.title = `${song.displayTitle} – ${song.artist}`;
         element.append(marker);
-
-        const callout = document.createElement('div');
-        callout.className = `timeline-callout callout-lane-${lane}`;
-        callout.style.left = `${x}%`;
-        element.append(callout);
     });
+    if (cfg().mode === 'original' && state.guessYear !== null && state.roundStarted) {
+        const guess = document.createElement('div');
+        guess.className = 'guess-marker';
+        guess.style.left = `${Math.max(2, Math.min(98, 2 + ((state.guessYear - config.min) / span) * 96))}%`;
+        guess.title = `Gjettet plassering: ${state.guessYear}`;
+        element.append(guess);
+    }
+    $('#timelineTitle').textContent = cfg().mode === 'original' ? `${activeTeam().name.toUpperCase()} SIN TIDSLINJE` : 'TIDSLINJE';
+    $('#timelineHint').textContent = cfg().mode === 'original' && state.roundStarted && !state.answerShown ? 'Klikk for å markere plassering' : '';
 }
 
 function historyList() {
-    $('#history').innerHTML = state.revealed.length
-        ? [...state.revealed].reverse().map(song => `
-            <div class="hist-item">
-                <img src="${song.image}" alt="">
-                <div class="history-year">${song.year}</div>
-                <div class="history-details">
-                    <strong>${escapeHtml(song.displayTitle)}</strong>
-                    <small>${escapeHtml(song.artist)}</small>
-                </div>
-            </div>`).join('')
-        : '<div class="empty">Ingen låter avslørt ennå.</div>';
+    const items = cfg().mode === 'original' ? state.gameLog : state.revealed;
+    $('#history').innerHTML = items.length
+        ? [...items].reverse().map(item => {
+            const song = item.song || item;
+            const outcome = item.outcome || 'correct';
+            return `<div class="hist-item"><img src="${song.image}" alt=""><div class="history-year">${song.year}</div><div class="history-details"><strong>${escapeHtml(song.displayTitle)}</strong><small>${escapeHtml(song.artist)}</small>${item.teamName ? `<span class="history-team">${escapeHtml(item.teamName)}</span><span class="history-outcome ${outcome}">${outcome === 'correct' ? 'Riktig plassert' : 'Feil plassert'}</span>` : ''}</div></div>`;
+        }).join('')
+        : '<div class="empty">Ingen avspilte låter ennå.</div>';
 }
 
 function formatTime(milliseconds) {
@@ -652,10 +678,11 @@ function archivePreviousScannedSong(nextUri) {
 
     /* Et nytt fysisk kort betyr at forrige runde er avsluttet.
        Legg derfor forrige låt i historikk og tidslinje før current byttes. */
-    if (!state.revealed.some(song => song.uri === previous.uri)) {
-        state.revealed.push(previous);
+    if (cfg().mode === 'original') {
+        if (state.decisionPending) toast('Avgjør forrige runde før neste kort skannes.', true);
+        return;
     }
-
+    if (!state.revealed.some(song => song.uri === previous.uri)) state.revealed.push(previous);
     state.answerShown = true;
     timeline();
     historyList();
@@ -756,6 +783,12 @@ function loadPlaylistSettings(id) {
     $('#backgroundLevel').value = saved.background || 18;
     $('#minYear').value = saved.min || 1950;
     $('#maxYear').value = saved.max || 2026;
+    $('#teamCount').value = saved.teamCount || 4;
+    renderTeamNameInputs(saved.teamNames || ['Lag 1','Lag 2','Lag 3','Lag 4']);
+    $('#victoryTarget').value = saved.victoryTarget || 8;
+    $('#artistBonus').checked = saved.artistBonus !== false;
+    $('#titleBonus').checked = saved.titleBonus !== false;
+    toggleOriginalSettings();
 }
 
 async function populatePlaylistSelect() {
@@ -796,13 +829,27 @@ function saveSettings() {
     if (!id) return toast('Velg en Spotify-spilleliste.', true);
     localStorage.hsClient = $('#clientId').value.trim();
     localStorage.hsPlaylist = id;
-    localStorage.setItem(playlistKey(id), JSON.stringify({
+    const oldConfig = playlistConfig(id);
+    const newConfig = {
         theme: $('#theme').value,
         mode: $('#gameMode').value,
         background: $('#backgroundLevel').value,
         min: $('#minYear').value,
-        max: $('#maxYear').value
-    }));
+        max: $('#maxYear').value,
+        teamCount: +$('#teamCount').value,
+        teamNames: [...document.querySelectorAll('.team-name-input')].map(input => input.value.trim()).filter(Boolean),
+        victoryTarget: +$('#victoryTarget').value,
+        artistBonus: $('#artistBonus').checked,
+        titleBonus: $('#titleBonus').checked
+    };
+    const teamRulesChanged = oldConfig.mode !== newConfig.mode
+        || +(oldConfig.teamCount || 4) !== newConfig.teamCount
+        || JSON.stringify(oldConfig.teamNames || []) !== JSON.stringify(newConfig.teamNames)
+        || +(oldConfig.victoryTarget || 8) !== newConfig.victoryTarget
+        || oldConfig.artistBonus !== newConfig.artistBonus
+        || oldConfig.titleBonus !== newConfig.titleBonus;
+    localStorage.setItem(playlistKey(id), JSON.stringify(newConfig));
+    if (teamRulesChanged) localStorage.removeItem(`hsGameSession:${id}`);
     applyTheme();
     updateMode();
     $('#settingsModal').classList.add('hidden');
@@ -815,6 +862,10 @@ $('#settings').onclick = openSettings;
 $('#closeSettings').onclick = () => $('#settingsModal').classList.add('hidden');
 $('#saveSettings').onclick = saveSettings;
 $('#playlistSelect').onchange = event => { updatePlaylistInfo(); loadPlaylistSettings(event.target.value); };
+$('#gameMode').onchange = toggleOriginalSettings;
+$('#teamCount').oninput = () => renderTeamNameInputs([...document.querySelectorAll('.team-name-input')].map(input => input.value));
+$('#timeline').onclick = handleTimelineClick;
+$('#resolveRound').onclick = resolveOriginalRound;
 $('#logout').onclick = () => { localStorage.removeItem('hsTokens'); location.reload(); };
 $('#auditBtn').onclick = () => { $('#auditModal').classList.remove('hidden'); renderAudit(); };
 $('#closeAudit').onclick = () => $('#auditModal').classList.add('hidden');
@@ -826,12 +877,13 @@ $('#play').onclick = () => state.roundStarted && state.player?.togglePlay();
 $('#backgroundVolume').onclick = toggleBackgroundVolume;
 $('#reveal').onclick = reveal;
 $('#next').onclick = nextRound;
-$('#reset').onclick = () => location.reload();
+$('#reset').onclick = () => { if(confirm('Nullstille hele spillet, lagpoeng og tidslinjer?')) { localStorage.removeItem(gameSessionKey()); location.reload(); } };
 
 (async () => {
     try {
         applyTheme();
         updateMode();
+        document.body.classList.toggle('original-mode', cfg().mode === 'original');
         controls();
         const query = new URLSearchParams(location.search);
         if (query.get('code')) {
@@ -849,6 +901,28 @@ $('#reset').onclick = () => location.reload();
 window.onSpotifyWebPlaybackSDKReady = () => {
     if (state.token) initPlayer();
 };
+
+function gameSessionKey() { return `hsGameSession:${cfg().playlistId}`; }
+function activeTeam() { return state.teams[state.activeTeamIndex] || {id:'team-1',name:'Lag 1',score:0,cards:[]}; }
+function renderTeamNameInputs(existing = []) {
+    const count = Math.max(2, Math.min(8, +$('#teamCount').value || 4));
+    const box = $('#teamNames'); box.innerHTML = '';
+    for (let i=0;i<count;i++) { const input=document.createElement('input'); input.className='team-name-input'; input.value=existing[i]||`Lag ${i+1}`; input.placeholder=`Lag ${i+1}`; box.append(input); }
+}
+function toggleOriginalSettings() { $('#originalSettings').classList.toggle('hidden', $('#gameMode').value !== 'original'); }
+function initializeOriginalGame() {
+    document.body.classList.toggle('original-mode', cfg().mode === 'original');
+    if (cfg().mode !== 'original') { $('#activeTeamBanner').classList.add('hidden'); $('#teamOverview').classList.add('hidden'); $('#history').classList.remove('hidden'); $('#sidePanelTitle').textContent='AVSPILTE LÅTER'; return; }
+    const saved=JSON.parse(localStorage.getItem(gameSessionKey())||'null');
+    if(saved?.teams?.length){state.teams=saved.teams;state.activeTeamIndex=saved.activeTeamIndex||0;state.gameLog=saved.gameLog||[];state.winnerTeamId=saved.winnerTeamId||null;}
+    else{const c=cfg();state.teams=Array.from({length:c.teamCount},(_,i)=>({id:`team-${i+1}`,name:c.teamNames[i]||`Lag ${i+1}`,score:0,cards:[],bonusPoints:0}));state.activeTeamIndex=0;state.gameLog=[];state.winnerTeamId=null;saveGameSession();}
+    $('#activeTeamBanner').classList.remove('hidden'); $('#teamOverview').classList.remove('hidden'); $('#history').classList.remove('hidden'); $('#sidePanelTitle').textContent='LAG OG AVSPILTE'; renderOriginalUI();
+}
+function saveGameSession(){if(cfg().mode!=='original')return;localStorage.setItem(gameSessionKey(),JSON.stringify({teams:state.teams,activeTeamIndex:state.activeTeamIndex,gameLog:state.gameLog,winnerTeamId:state.winnerTeamId}))}
+function renderOriginalUI(){if(cfg().mode!=='original')return;const team=activeTeam();$('#activeTeamBanner').textContent=state.winnerTeamId?`${state.teams.find(t=>t.id===state.winnerTeamId)?.name} HAR VUNNET!`:`${team.name.toUpperCase()} SIN TUR`;$('#teamOverview').innerHTML=state.teams.map((t,i)=>`<div class="team-row ${i===state.activeTeamIndex?'active':''} ${t.id===state.winnerTeamId?'winner':''}"><span class="team-name">${escapeHtml(t.name)}</span><span class="team-score">${t.score}/${cfg().victoryTarget}</span><span class="team-cards">${t.cards.length} kort · ${t.bonusPoints||0} bonuspoeng</span></div>`).join(''); timeline(); historyList();}
+function handleTimelineClick(event){if(cfg().mode!=='original'||!state.roundStarted||state.answerShown)return;const rect=$('#timeline').getBoundingClientRect();const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));state.guessYear=Math.round(cfg().min+ratio*(cfg().max-cfg().min));$('#guessResult').className='guess-result';$('#guessResult').textContent=`Valgt plassering: omtrent ${state.guessYear}. Trykk Vis fasit når laget har bestemt seg.`;timeline();controls();}
+function checkPlacement(team,guessYear,actualYear){if(!team.cards.length)return true;const years=team.cards.map(c=>c.year).sort((a,b)=>a-b);let lower=-Infinity,upper=Infinity;for(const year of years){if(year<=guessYear)lower=Math.max(lower,year);if(year>guessYear){upper=year;break;}}return actualYear>=lower&&actualYear<=upper;}
+function resolveOriginalRound(){if(cfg().mode!=='original'||!state.decisionPending)return;const team=activeTeam(),placement=state.placementCorrect;let bonus=0;if(cfg().artistBonus&&$('#artistCorrect').checked)bonus++;if(cfg().titleBonus&&$('#titleCorrect').checked)bonus++;if(placement){team.cards.push({...state.current});team.cards.sort((a,b)=>a.year-b.year);team.score++;}team.score+=bonus;team.bonusPoints=(team.bonusPoints||0)+bonus;state.gameLog.push({song:{...state.current},teamId:team.id,teamName:team.name,outcome:placement?'correct':'wrong',bonus});state.decisionPending=false;state.revealed.push(state.current);saveGameSession();if(team.score>=cfg().victoryTarget){state.winnerTeamId=team.id;state.finished=true;saveGameSession();$('#status').textContent=`${team.name} vinner med ${team.score} poeng!`;try{state.player?.pause()}catch{}}else{state.activeTeamIndex=(state.activeTeamIndex+1)%state.teams.length;saveGameSession();$('#status').textContent=`Neste lag: ${activeTeam().name}. Skann et nytt kort.`;}$('#originalDecision').classList.add('hidden');state.roundStarted=false;state.answerShown=true;state.guessYear=null;state.placementCorrect=null;renderOriginalUI();controls();}
 
 /* -------------------------------------------------------------------------
  * Utskriftsvennlige Hitster-kort
