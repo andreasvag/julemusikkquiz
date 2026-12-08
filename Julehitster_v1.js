@@ -2,6 +2,11 @@
 
 const $ = selector => document.querySelector(selector);
 
+const PREDEFINED_PLAYLISTS = [
+    {id: '5QqOmAJerut7ouj0FDV4uu', fallbackName: 'Spilleliste 1'},
+    {id: '0xvA7KR8ivIBOxs79d7YMV', fallbackName: 'Spilleliste 2'}
+];
+
 const state = {
     token: null,
     refreshToken: null,
@@ -29,10 +34,15 @@ const state = {
 };
 
 function extractPlaylistId(value) {
-    return value.match(/playlist\/([\w]+)/)?.[1] || value.trim();
+    return value?.match(/playlist\/([\w]+)/)?.[1] || value?.trim() || '';
 }
 
-function playlistKey(id = extractPlaylistId(localStorage.hsPlaylist || $('#playlistId').value)) {
+function selectedPlaylistId() {
+    const selected = $('#playlistSelect')?.value;
+    return selected || localStorage.hsPlaylist || PREDEFINED_PLAYLISTS[0].id;
+}
+
+function playlistKey(id = selectedPlaylistId()) {
     return `hsPlaylistConfig:${id}`;
 }
 
@@ -41,7 +51,7 @@ function playlistConfig(id) {
 }
 
 function cfg() {
-    const id = extractPlaylistId(localStorage.hsPlaylist || $('#playlistId').value);
+    const id = selectedPlaylistId();
     const saved = playlistConfig(id);
     return {
         clientId: localStorage.hsClient || $('#clientId').value.trim(),
@@ -628,20 +638,72 @@ function initPlayer() {
     state.timerId = setInterval(updateClock, 250);
 }
 
-function openSettings() {
+async function getPlaylistMetadata(id) {
+    return api(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}?fields=id,name,owner(display_name),tracks(total)`);
+}
+
+function updatePlaylistInfo() {
+    const select = $('#playlistSelect');
+    const info = $('#playlistInfo');
+    if (!select || !info) return;
+    const option = select.options[select.selectedIndex];
+    if (!option) { info.textContent = ''; return; }
+    if (option.dataset.error) {
+        info.textContent = 'Kunne ikke hente spillelisten. Kontroller tilgang og ID.';
+        return;
+    }
+    const parts = [];
+    if (option.dataset.owner) parts.push(`Eier: ${option.dataset.owner}`);
+    if (option.dataset.total) parts.push(`${option.dataset.total} spor`);
+    info.textContent = parts.join(' · ');
+}
+
+function loadPlaylistSettings(id) {
+    const saved = playlistConfig(id);
+    $('#theme').value = saved.theme || 'normal';
+    $('#gameMode').value = saved.mode || 'all';
+    $('#backgroundLevel').value = saved.background || 18;
+    $('#minYear').value = saved.min || 1950;
+    $('#maxYear').value = saved.max || 2026;
+}
+
+async function populatePlaylistSelect() {
+    const select = $('#playlistSelect');
+    if (!select) return;
+    const previouslySelected = localStorage.hsPlaylist || PREDEFINED_PLAYLISTS[0].id;
+    select.innerHTML = '';
+    for (const playlist of PREDEFINED_PLAYLISTS) {
+        const option = document.createElement('option');
+        option.value = playlist.id;
+        option.textContent = `${playlist.fallbackName} – laster …`;
+        select.append(option);
+        try {
+            const metadata = await getPlaylistMetadata(playlist.id);
+            option.textContent = metadata.name || playlist.fallbackName;
+            option.dataset.owner = metadata.owner?.display_name || '';
+            option.dataset.total = String(metadata.tracks?.total || 0);
+        } catch (error) {
+            option.textContent = `${playlist.fallbackName} (${playlist.id})`;
+            option.dataset.error = error.message;
+        }
+    }
+    select.value = PREDEFINED_PLAYLISTS.some(p => p.id === previouslySelected)
+        ? previouslySelected : PREDEFINED_PLAYLISTS[0].id;
+    loadPlaylistSettings(select.value);
+    updatePlaylistInfo();
+}
+
+async function openSettings() {
     $('#settingsModal').classList.remove('hidden');
-    const config = cfg();
-    $('#theme').value = config.theme;
-    $('#gameMode').value = config.mode;
-    $('#backgroundLevel').value = config.background * 100;
-    $('#minYear').value = config.min;
-    $('#maxYear').value = config.max;
-    $('#redirect').textContent = config.redirect;
+    $('#clientId').value = localStorage.hsClient || $('#clientId').value;
+    $('#redirect').textContent = location.origin + location.pathname;
+    await populatePlaylistSelect();
 }
 
 function saveSettings() {
-    const id = extractPlaylistId($('#playlistId').value);
-    localStorage.hsClient = $('#clientId').value;
+    const id = $('#playlistSelect').value;
+    if (!id) return toast('Velg en Spotify-spilleliste.', true);
+    localStorage.hsClient = $('#clientId').value.trim();
     localStorage.hsPlaylist = id;
     localStorage.setItem(playlistKey(id), JSON.stringify({
         theme: $('#theme').value,
@@ -653,13 +715,15 @@ function saveSettings() {
     applyTheme();
     updateMode();
     $('#settingsModal').classList.add('hidden');
-    login();
+    if (state.token) location.reload();
+    else login();
 }
 
 $('#home').onclick = () => location.href = 'index.html';
 $('#settings').onclick = openSettings;
 $('#closeSettings').onclick = () => $('#settingsModal').classList.add('hidden');
 $('#saveSettings').onclick = saveSettings;
+$('#playlistSelect').onchange = event => { updatePlaylistInfo(); loadPlaylistSettings(event.target.value); };
 $('#logout').onclick = () => { localStorage.removeItem('hsTokens'); location.reload(); };
 $('#auditBtn').onclick = () => { $('#auditModal').classList.remove('hidden'); renderAudit(); };
 $('#closeAudit').onclick = () => $('#auditModal').classList.add('hidden');
