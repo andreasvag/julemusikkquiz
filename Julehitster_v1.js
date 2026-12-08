@@ -646,6 +646,32 @@ function updateMode() {
     $('#modeLabel').textContent = cfg().mode === 'original' ? 'ORIGINAL HITSTER' : 'ALLE SKAL MED';
 }
 
+function handleExternallySelectedTrack(playerState) {
+    const uri = playerState?.track_window?.current_track?.uri;
+    if (!uri) return;
+    const song = state.songs.find(candidate => candidate.uri === uri);
+    if (!song || state.current?.uri === uri) return;
+
+    state.current = song;
+    state.unused = state.unused.filter(candidate => candidate.uri !== uri);
+    state.round++;
+    state.roundReady = false;
+    state.roundStarted = true;
+    state.answerShown = false;
+    state.finished = false;
+    state.backgroundMode = false;
+
+    $('#round').textContent = `RUNDE ${state.round} · ${state.unused.length} IGJEN`;
+    $('#clock').classList.remove('clock-hidden');
+    $('#answer').classList.add('hidden');
+    $('#mystery').classList.remove('hidden');
+    $('#status').textContent = cfg().mode === 'original'
+        ? 'Kortet er skannet. Aktivt bord plasserer kortet.'
+        : 'Kortet er skannet. Alle bord gjetter samtidig.';
+    $('#next').innerHTML = '<i class="fas fa-step-forward"></i>Neste låt';
+    controls();
+}
+
 function initPlayer() {
     state.player = new Spotify.Player({
         name: 'Andys Hitster',
@@ -666,6 +692,7 @@ function initPlayer() {
     });
     state.player.addListener('player_state_changed', playerState => {
         if (!playerState) return;
+        handleExternallySelectedTrack(playerState);
         state.basePosition = playerState.position || 0;
         state.baseTimestamp = Date.now();
         state.isPlaying = !playerState.paused;
@@ -963,7 +990,7 @@ async function generateCardSet() {
         pdf.save(`hitster-kort_${safeName}.pdf`);
         const manifest = {version: 1, playlistId: cfg().playlistId, generatedAt: new Date().toISOString(), cards: cards.map(({song, cardId}) => ({cardId, spotifyUri: song.uri, year: song.year, title: song.displayTitle, artist: song.artist, image: song.image}))};
         const blob = new Blob([JSON.stringify(manifest, null, 2)], {type: 'application/json'});
-        const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(blob); anchor.download = `hitster-kort_${safeName}.json`; anchor.click(); setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+        const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(blob); anchor.download = `hitster-kort-${cfg().playlistId}.json`; anchor.click(); setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
         toast(`${cards.length} kort er generert som PDF og manifest.`);
     } catch (error) {
         console.error(error); toast(`Kortgeneratoren feilet: ${error.message}`, true);

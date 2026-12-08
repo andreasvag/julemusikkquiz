@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Andys Hitster-skanner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="./scan.css">
+</head>
+<body>
+<main class="scanner-shell">
+<header><div class="logo">🎵 Andys Hitster</div><div>Mobilskanner</div></header>
+<section id="setup" class="card">
+<h1>Koble til</h1>
+<label>Spotify Client ID<input id="clientId" value="7195ccfa6cbb40a288b972b0c0c6b080"></label>
+<button id="login" class="primary"><i class="fab fa-spotify"></i> Logg inn med Spotify</button>
+</section>
+<section id="control" class="card hidden">
+<div id="cardBadge" class="badge">Kort</div>
+<h1 id="cardStatus">Leser kortet …</h1>
+<p id="manifestStatus"></p>
+<label>Spill av på<select id="deviceSelect"><option>Laster enheter …</option></select></label>
+<div class="button-grid">
+<button id="refreshDevices"><i class="fas fa-sync"></i> Oppdater enheter</button>
+<button id="playCard" class="primary"><i class="fas fa-play"></i> Spill kortet</button>
+<button id="pause"><i class="fas fa-pause"></i> Pause</button>
+<button id="quiet"><i class="fas fa-volume-down"></i> Demp</button>
+</div>
+<div id="result" class="result"></div>
+<a class="scan-again" href="scan.html"><i class="fas fa-qrcode"></i> Skann et annet kort</a>
+</section>
+<div id="toast" class="toast hidden"></div>
+</main>
+<script src="./scan.js"></script>
+</body></html>
