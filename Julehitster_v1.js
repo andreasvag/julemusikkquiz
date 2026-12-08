@@ -646,11 +646,29 @@ function updateMode() {
     $('#modeLabel').textContent = cfg().mode === 'original' ? 'ORIGINAL HITSTER' : 'ALLE SKAL MED';
 }
 
+function archivePreviousScannedSong(nextUri) {
+    const previous = state.current;
+    if (!previous || previous.uri === nextUri) return;
+
+    /* Et nytt fysisk kort betyr at forrige runde er avsluttet.
+       Legg derfor forrige låt i historikk og tidslinje før current byttes. */
+    if (!state.revealed.some(song => song.uri === previous.uri)) {
+        state.revealed.push(previous);
+    }
+
+    state.answerShown = true;
+    timeline();
+    historyList();
+}
+
 function handleExternallySelectedTrack(playerState) {
     const uri = playerState?.track_window?.current_track?.uri;
     if (!uri) return;
+
     const song = state.songs.find(candidate => candidate.uri === uri);
     if (!song || state.current?.uri === uri) return;
+
+    archivePreviousScannedSong(uri);
 
     state.current = song;
     state.unused = state.unused.filter(candidate => candidate.uri !== uri);
@@ -660,8 +678,12 @@ function handleExternallySelectedTrack(playerState) {
     state.answerShown = false;
     state.finished = false;
     state.backgroundMode = false;
+    state.basePosition = playerState.position || 0;
+    state.baseTimestamp = Date.now();
+    state.isPlaying = !playerState.paused;
 
-    $('#round').textContent = `RUNDE ${state.round} · ${state.unused.length} IGJEN`;
+    updateRoundHeader();
+    $('#clock').textContent = formatTime(state.basePosition);
     $('#clock').classList.remove('clock-hidden');
     $('#answer').classList.add('hidden');
     $('#mystery').classList.remove('hidden');
