@@ -64,6 +64,8 @@ button {
     content: "";
     position: absolute;
     z-index: 0;
+
+    /* Bakgrunnen begynner rett under den grønne headeren */
     top: 205px;
     right: 0;
     bottom: 0;
@@ -75,9 +77,23 @@ button {
             rgba(0, 0, 0, 0.10)
         ),
         url("mur.jpg");
-    background-position: center top, center top;
-    background-size: cover, cover;
-    background-repeat: no-repeat, no-repeat;
+
+    /*
+     * Første verdi gjelder gradienten.
+     * Andre verdi flytter murbildet opp slik at spottene havner
+     * utenfor det synlige området.
+     */
+    background-position:
+        center top,
+        center -155px;
+
+    background-size:
+        cover,
+        cover;
+
+    background-repeat:
+        no-repeat,
+        no-repeat;
 }
 
 .header {
