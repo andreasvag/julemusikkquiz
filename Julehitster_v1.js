@@ -943,13 +943,47 @@ function pageSlots(mirror = false) {
     return slots;
 }
 
+function loadExternalScript(url, globalTest) {
+    return new Promise((resolve, reject) => {
+        if (globalTest()) return resolve();
+        const existing = document.querySelector(`script[data-library-url="${url}"]`);
+        if (existing) {
+            existing.addEventListener('load', () => globalTest() ? resolve() : reject(new Error(`Bibliotek lastet, men global variabel mangler: ${url}`)), {once:true});
+            existing.addEventListener('error', () => reject(new Error(`Kunne ikke laste ${url}`)), {once:true});
+            return;
+        }
+        const script = document.createElement('script');
+        script.src = url;
+        script.async = true;
+        script.dataset.libraryUrl = url;
+        script.onload = () => globalTest() ? resolve() : reject(new Error(`Bibliotek lastet, men global variabel mangler: ${url}`));
+        script.onerror = () => reject(new Error(`Kunne ikke laste ${url}`));
+        document.head.appendChild(script);
+    });
+}
+
+async function ensureCardLibraries() {
+    if (!window.QRCode) {
+        await loadExternalScript(
+            'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+            () => Boolean(window.QRCode)
+        );
+    }
+    if (!window.jspdf?.jsPDF) {
+        await loadExternalScript(
+            'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+            () => Boolean(window.jspdf?.jsPDF)
+        );
+    }
+}
+
 async function generateCardSet() {
     const songs = approvedCardSongs();
     if (!songs.length) return toast('Ingen godkjente låter å lage kort av.', true);
-    if (!window.jspdf?.jsPDF || !window.QRCode) return toast('PDF- eller QR-biblioteket ble ikke lastet.', true);
     const button = $('#generateCardsBtn'); button.disabled = true;
     const oldText = button.innerHTML; button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Lager kort…';
     try {
+        await ensureCardLibraries();
         await document.fonts.ready;
         const baseUrl = new URL('scan.html', location.href);
         const cards = songs.map(song => ({song, cardId: stableCardId(song.uri)}));
