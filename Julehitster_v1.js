@@ -821,12 +821,23 @@ async function openSettings() {
     $('#settingsModal').classList.remove('hidden');
     $('#clientId').value = localStorage.hsClient || $('#clientId').value;
     $('#redirect').textContent = location.origin + location.pathname;
-    await populatePlaylistSelect();
+    try {
+        await populatePlaylistSelect();
+    } finally {
+        /* Select-verdi satt programmatisk utløser ikke change-event. */
+        toggleOriginalSettings();
+        updateBonusRuleHint?.();
+        const scroll = document.querySelector('.settings-scroll');
+        if (scroll) scroll.scrollTop = 0;
+    }
 }
 
 function saveSettings() {
     const id = $('#playlistSelect').value;
     if (!id) return toast('Velg en Spotify-spilleliste.', true);
+
+    /* Gi umiddelbar respons. Navigasjon/reload skjer etter at konfigurasjonen er lagret. */
+    $('#settingsModal').classList.add('hidden');
     localStorage.hsClient = $('#clientId').value.trim();
     localStorage.hsPlaylist = id;
     const oldConfig = playlistConfig(id);
@@ -852,7 +863,6 @@ function saveSettings() {
     if (teamRulesChanged) localStorage.removeItem(`hsGameSession:${id}`);
     applyTheme();
     updateMode();
-    $('#settingsModal').classList.add('hidden');
     if (state.token) location.reload();
     else login();
 }
@@ -861,7 +871,7 @@ $('#home').onclick = () => location.href = 'index.html';
 $('#settings').onclick = openSettings;
 $('#closeSettings').onclick = () => $('#settingsModal').classList.add('hidden');
 $('#saveSettings').onclick = saveSettings;
-$('#playlistSelect').onchange = event => { updatePlaylistInfo(); loadPlaylistSettings(event.target.value); };
+$('#playlistSelect').onchange = event => { updatePlaylistInfo(); loadPlaylistSettings(event.target.value); toggleOriginalSettings(); };
 $('#gameMode').onchange = toggleOriginalSettings;
 $('#teamCount').oninput = () => renderTeamNameInputs([...document.querySelectorAll('.team-name-input')].map(input => input.value));
 $('#timeline').onclick = handleTimelineClick;
