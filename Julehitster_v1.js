@@ -262,6 +262,7 @@ async function loadPlaylist() {
     const cache = answerCache();
     state.songs.forEach(song => cache[song.uri] && Object.assign(song, cache[song.uri]));
     state.unused = playableSongs();
+    updateRoundHeader();
     renderAudit();
     timeline();
     controls();
@@ -341,6 +342,7 @@ async function runAudit() {
             await sleep(100);
         }
         state.unused = playableSongs();
+        updateRoundHeader();
         $('#progressText').textContent = `Kontroll ferdig. ${state.unused.length} låter er godkjent.`;
         toast('Automatisk kontroll er ferdig.');
     } finally {
@@ -378,6 +380,7 @@ function renderAudit() {
             cache[song.uri] = {year: song.year, displayTitle: song.displayTitle, status: song.status, note: song.note};
             saveAnswerCache(cache);
             state.unused = playableSongs();
+            updateRoundHeader();
             renderAudit();
         };
         row.querySelector('.exclude').onclick = () => {
@@ -387,6 +390,7 @@ function renderAudit() {
             cache[song.uri] = {year: song.year, displayTitle: song.displayTitle, status: song.status, note: song.note};
             saveAnswerCache(cache);
             state.unused = playableSongs();
+            updateRoundHeader();
             renderAudit();
         };
         box.append(row);
@@ -420,6 +424,22 @@ async function fadeTo(targetVolume, duration = 900) {
     }
 }
 
+function remainingCount() {
+    return state.unused.length;
+}
+
+function updateRoundHeader() {
+    if (state.finished) {
+        $('#round').textContent = 'SPILLET ER FERDIG';
+        return;
+    }
+    if (!state.round) {
+        $('#round').textContent = `KLAR · ${remainingCount()} LÅTER`;
+        return;
+    }
+    $('#round').textContent = `RUNDE ${state.round} · ${remainingCount()} IGJEN`;
+}
+
 function controls() {
     $('#start').disabled = !state.roundReady || state.roundStarted;
     $('#play').disabled = !state.roundStarted;
@@ -446,7 +466,7 @@ async function prepare() {
     state.roundStarted = false;
     state.answerShown = false;
     state.backgroundMode = false;
-    $('#round').textContent = `RUNDE ${state.round}`;
+    updateRoundHeader();
     $('#clock').classList.add('clock-hidden');
     $('#answer').classList.add('hidden');
     $('#mystery').classList.remove('hidden');
@@ -552,7 +572,7 @@ async function toggleBackgroundVolume() {
 function timeline() {
     const config = cfg();
     const element = $('#timeline');
-    element.querySelectorAll('.tick,.marker').forEach(item => item.remove());
+    element.querySelectorAll('.tick,.marker,.timeline-callout').forEach(item => item.remove());
     const span = Math.max(1, config.max - config.min);
     for (let year = Math.ceil(config.min / 10) * 10; year <= config.max; year += 10) {
         const tick = document.createElement('div');
@@ -561,20 +581,41 @@ function timeline() {
         tick.innerHTML = `<span>${year}</span>`;
         element.append(tick);
     }
-    state.revealed.forEach((song, index) => {
+
+    const sorted = [...state.revealed].sort((a, b) => a.year - b.year);
+    const recentPositions = [];
+    sorted.forEach(song => {
+        const x = Math.max(2, Math.min(98, 2 + ((song.year - config.min) / span) * 96));
+        const nearby = recentPositions.filter(previous => Math.abs(previous.x - x) < 7);
+        const usedLanes = new Set(nearby.map(previous => previous.lane));
+        const lane = [0, 1, 2].find(candidate => !usedLanes.has(candidate)) ?? (nearby.length % 3);
+        recentPositions.push({x, lane});
+
         const marker = document.createElement('div');
-        marker.className = 'marker';
-        marker.style.left = `${Math.max(2, Math.min(98, 2 + ((song.year - config.min) / span) * 96))}%`;
-        marker.style.top = index % 2 ? '68px' : '3px';
-        marker.innerHTML = `<img src="${song.image}" alt=""><span>${song.year}</span>`;
+        marker.className = `marker marker-lane-${lane}`;
+        marker.style.left = `${x}%`;
+        marker.innerHTML = `<img src="${song.image}" alt=""><span class="marker-year">${song.year}</span>`;
         marker.title = `${song.displayTitle} – ${song.artist}`;
         element.append(marker);
+
+        const callout = document.createElement('div');
+        callout.className = `timeline-callout callout-lane-${lane}`;
+        callout.style.left = `${x}%`;
+        element.append(callout);
     });
 }
 
 function historyList() {
     $('#history').innerHTML = state.revealed.length
-        ? [...state.revealed].reverse().map(song => `<div class="hist-item"><img src="${song.image}"><div><strong>${song.year} · ${escapeHtml(song.displayTitle)}</strong><small>${escapeHtml(song.artist)}</small></div></div>`).join('')
+        ? [...state.revealed].reverse().map(song => `
+            <div class="hist-item">
+                <img src="${song.image}" alt="">
+                <div class="history-year">${song.year}</div>
+                <div class="history-details">
+                    <strong>${escapeHtml(song.displayTitle)}</strong>
+                    <small>${escapeHtml(song.artist)}</small>
+                </div>
+            </div>`).join('')
         : '<div class="empty">Ingen låter avslørt ennå.</div>';
 }
 
@@ -629,6 +670,7 @@ function initPlayer() {
         state.baseTimestamp = Date.now();
         state.isPlaying = !playerState.paused;
         $('#disc').classList.toggle('playing', state.isPlaying);
+        document.body.classList.toggle('is-playing', state.isPlaying);
         $('#play i').className = state.isPlaying ? 'fas fa-pause' : 'fas fa-play';
         $('#play span').textContent = state.isPlaying ? 'Pause' : 'Spill';
         updateClock();
