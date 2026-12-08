@@ -6,11 +6,16 @@
 .neon-sleigh {
     position: absolute;
     z-index: 1;
-    top: 18px;
-    right: 28px;
-    width: min(390px, 30vw);
+
+    /* Plassering */
+    top: 34px;
+    right: 55px;
+
+    /* Størrelse */
+    width: min(570px, 42vw);
     height: auto;
-    max-height: 240px;
+    max-height: 320px;
+
     overflow: visible;
     opacity: .94;
     pointer-events: none;
