@@ -800,3 +800,174 @@ $('#reset').onclick = () => location.reload();
 window.onSpotifyWebPlaybackSDKReady = () => {
     if (state.token) initPlayer();
 };
+
+/* -------------------------------------------------------------------------
+ * Utskriftsvennlige Hitster-kort
+ * 9 kort per A4. Først QR-sider, deretter speilvendte fasitsider for duplex.
+ * QR-adressen forbereder en senere scan.html, men selve skanneren bygges senere.
+ * ---------------------------------------------------------------------- */
+function stableCardId(uri) {
+    let hash = 2166136261;
+    for (const char of uri) {
+        hash ^= char.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+    }
+    return `H${(hash >>> 0).toString(36).toUpperCase().padStart(7, '0').slice(-7)}`;
+}
+
+function approvedCardSongs() {
+    return state.songs
+        .filter(song => ['approved', 'manual'].includes(song.status) && !forbiddenVersion(song))
+        .sort((a, b) => a.year - b.year || a.displayTitle.localeCompare(b.displayTitle, 'nb'));
+}
+
+function roundedRect(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.roundRect(x, y, width, height, radius);
+}
+
+function wrapCanvasText(context, text, maxWidth, maxLines = 3) {
+    const words = String(text || '').split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (context.measureText(candidate).width <= maxWidth || !line) line = candidate;
+        else { lines.push(line); line = word; if (lines.length === maxLines - 1) break; }
+    }
+    if (line && lines.length < maxLines) lines.push(line);
+    const consumed = lines.join(' ').split(/\s+/).length;
+    if (consumed < words.length) {
+        let last = lines[lines.length - 1] || '';
+        while (last && context.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+        lines[lines.length - 1] = `${last.trim()}…`;
+    }
+    return lines;
+}
+
+async function qrCanvas(value, size = 520) {
+    const holder = document.createElement('div');
+    holder.style.position = 'fixed';
+    holder.style.left = '-10000px';
+    holder.style.top = '0';
+    document.body.append(holder);
+    new QRCode(holder, {text: value, width: size, height: size, correctLevel: QRCode.CorrectLevel.M, colorDark: '#000000', colorLight: '#ffffff'});
+    await sleep(30);
+    const source = holder.querySelector('canvas') || holder.querySelector('img');
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff'; context.fillRect(0, 0, size, size);
+    context.drawImage(source, 0, 0, size, size);
+    holder.remove();
+    return canvas;
+}
+
+async function renderQrCard(song, cardId, scanUrl) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 756; canvas.height = 1056; // 63 x 88 mm at 304.8 dpi
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#111'; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = '#ffcc00'; context.lineWidth = 12;
+    roundedRect(context, 20, 20, 716, 1016, 40); context.stroke();
+    context.fillStyle = '#1db954'; context.font = '800 44px Orbitron, sans-serif'; context.textAlign = 'center';
+    context.fillText('ANDYS HITSTER', 378, 100);
+    const qr = await qrCanvas(scanUrl, 520);
+    context.fillStyle = '#fff'; roundedRect(context, 98, 170, 560, 560, 24); context.fill();
+    context.drawImage(qr, 118, 190, 520, 520);
+    context.fillStyle = '#fff'; context.font = '600 31px Orbitron, sans-serif';
+    context.fillText('SKANN FOR Å SPILLE', 378, 805);
+    context.fillStyle = '#ffcc00'; context.font = '800 58px Orbitron, sans-serif'; context.fillText(cardId, 378, 892);
+    context.fillStyle = '#aaa'; context.font = '24px Orbitron, sans-serif'; context.fillText('Ikke snu kortet før fasiten vises', 378, 965);
+    return canvas;
+}
+
+function renderAnswerCard(song, cardId) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 756; canvas.height = 1056;
+    const context = canvas.getContext('2d');
+    const christmas = cfg().theme === 'christmas';
+    context.fillStyle = '#111'; context.fillRect(0, 0, canvas.width, canvas.height);
+    const gradient = context.createLinearGradient(0, 0, 0, 1056);
+    gradient.addColorStop(0, christmas ? '#b91520' : '#087b36'); gradient.addColorStop(1, '#080808');
+    context.fillStyle = gradient; roundedRect(context, 20, 20, 716, 1016, 40); context.fill();
+    context.strokeStyle = christmas ? '#ff263d' : '#1db954'; context.lineWidth = 10; roundedRect(context, 20, 20, 716, 1016, 40); context.stroke();
+    context.textAlign = 'center'; context.fillStyle = '#ffcc00'; context.font = '800 150px Orbitron, sans-serif'; context.fillText(String(song.year), 378, 265);
+    context.fillStyle = '#fff'; context.font = '800 53px Orbitron, sans-serif';
+    const titleLines = wrapCanvasText(context, song.displayTitle, 650, 3);
+    titleLines.forEach((line, index) => context.fillText(line, 378, 440 + index * 70));
+    const artistStart = 440 + titleLines.length * 70 + 54;
+    context.fillStyle = '#d7e8dc'; context.font = '600 36px Orbitron, sans-serif';
+    wrapCanvasText(context, song.artist, 640, 3).forEach((line, index) => context.fillText(line, 378, artistStart + index * 52));
+    context.fillStyle = '#fff'; context.globalAlpha = .65; context.font = '24px Orbitron, sans-serif'; context.fillText(cardId, 378, 965); context.globalAlpha = 1;
+    return canvas;
+}
+
+function pageSlots(mirror = false) {
+    const pageW = 210, pageH = 297, cardW = 63, cardH = 88;
+    const gapX = 3.5, gapY = 4.5;
+    const totalW = cardW * 3 + gapX * 2, totalH = cardH * 3 + gapY * 2;
+    const startX = (pageW - totalW) / 2, startY = (pageH - totalH) / 2;
+    const slots = [];
+    for (let row = 0; row < 3; row++) for (let column = 0; column < 3; column++) {
+        const effectiveColumn = mirror ? 2 - column : column;
+        slots.push({x: startX + effectiveColumn * (cardW + gapX), y: startY + row * (cardH + gapY), w: cardW, h: cardH});
+    }
+    return slots;
+}
+
+async function generateCardSet() {
+    const songs = approvedCardSongs();
+    if (!songs.length) return toast('Ingen godkjente låter å lage kort av.', true);
+    if (!window.jspdf?.jsPDF || !window.QRCode) return toast('PDF- eller QR-biblioteket ble ikke lastet.', true);
+    const button = $('#generateCardsBtn'); button.disabled = true;
+    const oldText = button.innerHTML; button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Lager kort…';
+    try {
+        await document.fonts.ready;
+        const baseUrl = new URL('scan.html', location.href);
+        const cards = songs.map(song => ({song, cardId: stableCardId(song.uri)}));
+        const qrImages = [], answerImages = [];
+        for (let index = 0; index < cards.length; index++) {
+            const item = cards[index];
+            const scanUrl = new URL(baseUrl); scanUrl.searchParams.set('card', item.cardId); scanUrl.searchParams.set('playlist', cfg().playlistId);
+            button.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Kort ${index + 1}/${cards.length}`;
+            qrImages.push((await renderQrCard(item.song, item.cardId, scanUrl.href)).toDataURL('image/png'));
+            answerImages.push(renderAnswerCard(item.song, item.cardId).toDataURL('image/png'));
+        }
+        const {jsPDF} = window.jspdf;
+        const pdf = new jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4', compress: true});
+        const cardsPerPage = 9, pages = Math.ceil(cards.length / cardsPerPage);
+        let first = true;
+        /* Hvert ark kommer som et sidepar: QR-forside, deretter speilvendt fasitside.
+           Skriv ut tosidig med vending på langside og faktisk størrelse 100 %. */
+        for (let page = 0; page < pages; page++) {
+            if (!first) pdf.addPage();
+            first = false;
+            const frontSlots = pageSlots(false);
+            for (let i = 0; i < cardsPerPage; i++) {
+                const index = page * cardsPerPage + i;
+                if (index >= cards.length) break;
+                const slot = frontSlots[i];
+                pdf.addImage(qrImages[index], 'PNG', slot.x, slot.y, slot.w, slot.h, undefined, 'FAST');
+            }
+            pdf.addPage();
+            const backSlots = pageSlots(true);
+            for (let i = 0; i < cardsPerPage; i++) {
+                const index = page * cardsPerPage + i;
+                if (index >= cards.length) break;
+                const slot = backSlots[i];
+                pdf.addImage(answerImages[index], 'PNG', slot.x, slot.y, slot.w, slot.h, undefined, 'FAST');
+            }
+        }
+        const safeName = ($('#playlistSelect option:checked')?.textContent || 'hitster').replace(/[^a-z0-9æøå_-]+/gi, '_');
+        pdf.save(`hitster-kort_${safeName}.pdf`);
+        const manifest = {version: 1, playlistId: cfg().playlistId, generatedAt: new Date().toISOString(), cards: cards.map(({song, cardId}) => ({cardId, spotifyUri: song.uri, year: song.year, title: song.displayTitle, artist: song.artist, image: song.image}))};
+        const blob = new Blob([JSON.stringify(manifest, null, 2)], {type: 'application/json'});
+        const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(blob); anchor.download = `hitster-kort_${safeName}.json`; anchor.click(); setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+        toast(`${cards.length} kort er generert som PDF og manifest.`);
+    } catch (error) {
+        console.error(error); toast(`Kortgeneratoren feilet: ${error.message}`, true);
+    } finally { button.disabled = false; button.innerHTML = oldText; }
+}
+
+$('#generateCardsBtn').onclick = generateCardSet;
