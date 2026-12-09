@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Andys Julekaraoke</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="./julekaraoke.css">
+</head>
+<body>
+<div id="toast" class="toast hidden"></div>
+<header class="topbar">
+  <button id="homeBtn" class="icon-btn" title="Hjem"><i class="fas fa-home"></i></button>
+  <div class="brand"><h1>🎤 Andys Julekaraoke</h1><p id="connectionStatus">Ikke koblet til Spotify</p></div>
+  <button id="settingsBtn" class="icon-btn" title="Innstillinger"><i class="fas fa-cog"></i></button>
+</header>
+<main class="stage">
+  <svg class="neon-mic" viewBox="0 0 220 310" aria-hidden="true"><defs><path id="micShape" d="M110 32 C76 32 58 57 58 91 V145 C58 179 76 204 110 204 C144 204 162 179 162 145 V91 C162 57 144 32 110 32 M39 137 V153 C39 197 68 228 110 228 C152 228 181 197 181 153 V137 M110 228 V274 M76 274 H144"/></defs><use href="#micShape" class="mic-glow-wide"/><use href="#micShape" class="mic-glow-mid"/><use href="#micShape" class="mic-tube"/><use href="#micShape" class="mic-core"/></svg>
+  <section class="song-meta"><div id="songTitle">Velg en karaokesang</div><div id="songArtist"></div></section>
+  <section class="lyrics-panel" aria-live="polite">
+    <div id="previousLine" class="lyric previous"></div>
+    <div id="activeLine" class="lyric active">🎤</div>
+    <div id="nextLine" class="lyric next"></div>
+  </section>
+  <div class="progress-shell"><div id="progressBar"></div></div>
+  <div class="time-row"><span id="currentTime">0:00</span><span id="duration">0:00</span></div>
+  <section id="masterPanel" class="master-panel">
+    <select id="songSelect"><option value="">Laster karaoke-sanger …</option></select>
+    <div class="controls">
+      <button id="activateBtn" class="primary"><i class="fas fa-bolt"></i> Aktiver spiller</button>
+      <button id="playBtn"><i class="fas fa-play"></i> Spill</button>
+      <button id="prevLineBtn"><i class="fas fa-step-backward"></i> Forrige linje</button>
+      <button id="nextLineBtn"><i class="fas fa-step-forward"></i> Neste linje</button>
+      <button id="earlierBtn">Tekst −250 ms</button>
+      <button id="laterBtn">Tekst +250 ms</button>
+      <button id="restartBtn"><i class="fas fa-redo"></i> Start på nytt</button>
+      <button id="adminBtn"><i class="fas fa-tools"></i> Karaokeadmin</button>
+    </div>
+    <div id="offsetDisplay">Synk: 0 ms</div>
+  </section>
+</main>
+<div id="settingsModal" class="modal hidden"><div class="modal-card"><h2>Oppsett</h2><label>Spotify Client ID<input id="clientId" value="7195ccfa6cbb40a288b972b0c0c6b080"></label><p>Redirect URI: <b id="redirectUri"></b></p><div class="actions"><button id="closeSettings">Lukk</button><button id="connectBtn" class="primary">Lagre og koble til</button></div></div></div>
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+<script src="./Julekaraoke_v1.js"></script>
+</body>
+</html>

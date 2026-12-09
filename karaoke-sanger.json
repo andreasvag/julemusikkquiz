@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "songs": [
+    {
+      "id": "demo-julesang",
+      "spotifyUri": "spotify:track:SETT_INN_SPOTIFY_TRACK_ID",
+      "title": "Demo julesang",
+      "artist": "Bytt til riktig artist",
+      "durationMs": 180000,
+      "offsetMs": 0,
+      "status": "draft",
+      "lyricsSource": "manual",
+      "lrc": "[00:10.00]Legg inn første tekstlinje her\n[00:15.00]Legg inn neste tekstlinje her\n[00:20.00]Tidskodene kan redigeres i karaokeadmin"
+    }
+  ]
+}
