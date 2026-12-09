@@ -1,0 +1,267 @@
+:root {
+    --green: #1db954;
+    --yellow: #ffcc00;
+    --red: #ff4052;
+    --pink: #ff35bd;
+    --violet: #8a2cff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    min-height: 100%;
+    margin: 0;
+    background: #06130b;
+    color: #fff;
+    font-family: "Orbitron", sans-serif;
+}
+
+body {
+    cursor:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M3 2l8 20 3-8 8-3z' fill='%231DB954' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+        2 2,
+        auto;
+}
+
+.home {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 24px;
+
+    background:
+        radial-gradient(
+            circle at 50% 30%,
+            rgba(29, 107, 59, 0.88),
+            rgba(6, 19, 11, 0.94) 70%
+        ),
+        url("mur.png") center / cover fixed;
+}
+
+.home-box {
+    width: min(980px, 94vw);
+    text-align: center;
+}
+
+.home h1 {
+    margin: 0 0 24px;
+    font-size: clamp(30px, 4vw, 58px);
+
+    text-shadow:
+        0 0 8px rgba(255, 255, 255, 0.20),
+        0 0 20px rgba(29, 185, 84, 0.53),
+        0 0 38px rgba(29, 185, 84, 0.27);
+}
+
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    width: min(650px, 88vw);
+    margin: 0 auto;
+}
+
+.mode-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    aspect-ratio: 1 / 1;
+    padding: 22px;
+
+    border: 2px solid rgba(255, 255, 255, 0.27);
+    border-radius: 22px;
+
+    background: rgba(0, 0, 0, 0.60);
+    color: #fff;
+
+    text-align: center;
+    text-decoration: none;
+
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.40);
+    backdrop-filter: blur(7px);
+
+    transition:
+        border-color 0.22s,
+        box-shadow 0.22s,
+        background 0.22s;
+}
+
+/* Ingen bevegelse eller skalering. Kun lys ved hover/fokus. */
+.mode-card:hover,
+.mode-card:focus-visible {
+    background: rgba(0, 0, 0, 0.80);
+    outline: none;
+}
+
+/* Kortglød: lys kjerne, farget ytterglød og farget innerglød. */
+.quiz-card:hover,
+.quiz-card:focus-visible {
+    border-color: #e4ffec;
+    box-shadow:
+        0 0 3px #fff,
+        0 0 10px #baffcf,
+        0 0 22px var(--green),
+        0 0 42px #0a8f3c,
+        0 0 64px rgba(8, 123, 54, 0.47),
+        inset 0 0 4px #fff,
+        inset 0 0 12px #baffcf,
+        inset 0 0 27px rgba(29, 185, 84, 0.73),
+        inset 0 0 52px rgba(8, 123, 54, 0.33);
+}
+
+.hitster-card:hover,
+.hitster-card:focus-visible {
+    border-color: #fff9d8;
+    box-shadow:
+        0 0 3px #fff,
+        0 0 10px #fff4af,
+        0 0 22px var(--yellow),
+        0 0 42px #d79100,
+        0 0 64px rgba(154, 101, 0, 0.47),
+        inset 0 0 4px #fff,
+        inset 0 0 12px #fff4af,
+        inset 0 0 27px rgba(255, 204, 0, 0.73),
+        inset 0 0 52px rgba(154, 101, 0, 0.33);
+}
+
+.jukebox-card:hover,
+.jukebox-card:focus-visible {
+    border-color: #ffe8eb;
+    box-shadow:
+        0 0 3px #fff,
+        0 0 10px #ffd2d7,
+        0 0 22px var(--red),
+        0 0 42px #c30e21,
+        0 0 64px rgba(132, 7, 19, 0.47),
+        inset 0 0 4px #fff,
+        inset 0 0 12px #ffd2d7,
+        inset 0 0 27px rgba(255, 64, 82, 0.73),
+        inset 0 0 52px rgba(132, 7, 19, 0.33);
+}
+
+.karaoke-card:hover,
+.karaoke-card:focus-visible {
+    border-color: #fff0fb;
+    box-shadow:
+        0 0 3px #fff,
+        0 0 10px #ffe2f8,
+        0 0 22px var(--pink),
+        0 0 42px var(--violet),
+        0 0 64px rgba(95, 21, 147, 0.47),
+        inset 0 0 4px #fff,
+        inset 0 0 12px #ffe2f8,
+        inset 0 0 27px rgba(255, 53, 189, 0.73),
+        inset 0 0 52px rgba(95, 21, 147, 0.33);
+}
+
+/* Grunnstil for alle modusikoner. */
+.mode-card i {
+    font-size: 50px;
+
+    transition:
+        color 0.22s,
+        filter 0.22s;
+}
+
+/* Ikonene er svakt tent også uten hover. */
+.quiz-card i {
+    color: #87ffad;
+    filter:
+        drop-shadow(0 0 2px #fff)
+        drop-shadow(0 0 7px var(--green))
+        drop-shadow(0 0 15px rgba(29, 185, 84, 0.45));
+}
+
+.hitster-card i {
+    color: #ffe15a;
+    filter:
+        drop-shadow(0 0 2px #fff)
+        drop-shadow(0 0 7px var(--yellow))
+        drop-shadow(0 0 15px rgba(255, 204, 0, 0.45));
+}
+
+.jukebox-card i {
+    color: #ff6574;
+    filter:
+        drop-shadow(0 0 2px #fff)
+        drop-shadow(0 0 7px var(--red))
+        drop-shadow(0 0 15px rgba(255, 64, 82, 0.45));
+}
+
+.karaoke-card i {
+    color: #fff0fb;
+    filter:
+        drop-shadow(0 0 3px #fff)
+        drop-shadow(0 0 9px var(--pink))
+        drop-shadow(0 0 20px rgba(138, 44, 255, 0.70));
+}
+
+/* Kraftigere ikon-neon ved hover/fokus. */
+.quiz-card:hover i,
+.quiz-card:focus-visible i {
+    color: #e4ffec;
+    filter:
+        drop-shadow(0 0 2px #fff)
+        drop-shadow(0 0 6px #baffcf)
+        drop-shadow(0 0 13px var(--green))
+        drop-shadow(0 0 25px #0a8f3c)
+        drop-shadow(0 0 38px rgba(8, 123, 54, 0.75));
+}
+
+.hitster-card:hover i,
+.hitster-card:focus-visible i {
+    color: #fff9d8;
+    filter:
+        drop-shadow(0 0 2px #fff)
+        drop-shadow(0 0 6px #fff4af)
+        drop-shadow(0 0 13px var(--yellow))
+        drop-shadow(0 0 25px #d79100)
+        drop-shadow(0 0 38px rgba(154, 101, 0, 0.75));
+}
+
+.jukebox-card:hover i,
+.jukebox-card:focus-visible i {
+    color: #ffe8eb;
+    filter:
+        drop-shadow(0 0 2px #fff)
+        drop-shadow(0 0 6px #ffd2d7)
+        drop-shadow(0 0 13px var(--red))
+        drop-shadow(0 0 25px #c30e21)
+        drop-shadow(0 0 38px rgba(132, 7, 19, 0.75));
+}
+
+.karaoke-card:hover i,
+.karaoke-card:focus-visible i {
+    color: #fff;
+    filter:
+        drop-shadow(0 0 3px #fff)
+        drop-shadow(0 0 7px #ffe2f8)
+        drop-shadow(0 0 15px var(--pink))
+        drop-shadow(0 0 28px var(--violet))
+        drop-shadow(0 0 42px rgba(95, 21, 147, 0.80));
+}
+
+.mode-card strong {
+    margin: 17px 0 9px;
+    font-size: clamp(22px, 2vw, 28px);
+    line-height: 1.08;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.13);
+}
+
+.mode-card span {
+    color: #d8e7dc;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+@media (max-width: 850px) {
+    .mode-grid {
+        grid-template-columns: 1fr;
+        width: min(350px, 86vw);
+    }
+}
