@@ -105,13 +105,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #baffcf,
-        0 0 22px var(--green),
-        0 0 42px #0a8f3c,
-        0 0 64px rgba(8, 123, 54, 0.47),
-        inset 0 0 4px #fff,
-        inset 0 0 12px #baffcf,
-        inset 0 0 27px rgba(29, 185, 84, 0.73),
-        inset 0 0 52px rgba(8, 123, 54, 0.33);
+        0 0 15px rgba(29, 185, 84, 0.78),
+        0 0 28px rgba(10, 143, 60, 0.50),
+        inset 0 0 3px rgba(255,255,255,.70),
+        inset 0 0 10px rgba(186,255,207,.50),
+        inset 0 0 22px rgba(29,185,84,.34);
 }
 
 .hitster-card:hover,
@@ -120,13 +118,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #fff4af,
-        0 0 22px var(--yellow),
-        0 0 42px #d79100,
-        0 0 64px rgba(154, 101, 0, 0.47),
-        inset 0 0 4px #fff,
-        inset 0 0 12px #fff4af,
-        inset 0 0 27px rgba(255, 204, 0, 0.73),
-        inset 0 0 52px rgba(154, 101, 0, 0.33);
+        0 0 15px rgba(255, 204, 0, 0.78),
+        0 0 28px rgba(215,145,0,.50),
+        inset 0 0 3px rgba(255,255,255,.70),
+        inset 0 0 10px rgba(255,244,175,.50),
+        inset 0 0 22px rgba(255,204,0,.34);
 }
 
 .jukebox-card:hover,
@@ -135,13 +131,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #ffd2d7,
-        0 0 22px var(--red),
-        0 0 42px #c30e21,
-        0 0 64px rgba(132, 7, 19, 0.47),
-        inset 0 0 4px #fff,
-        inset 0 0 12px #ffd2d7,
-        inset 0 0 27px rgba(255, 64, 82, 0.73),
-        inset 0 0 52px rgba(132, 7, 19, 0.33);
+        0 0 15px rgba(255,64,82,.78),
+        0 0 28px rgba(195,14,33,.50),
+        inset 0 0 3px rgba(255,255,255,.70),
+        inset 0 0 10px rgba(255,210,215,.50),
+        inset 0 0 22px rgba(255,64,82,.34);
 }
 
 .karaoke-card:hover,
@@ -150,13 +144,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #ffe2f8,
-        0 0 22px var(--pink),
-        0 0 42px var(--violet),
-        0 0 64px rgba(95, 21, 147, 0.47),
-        inset 0 0 4px #fff,
-        inset 0 0 12px #ffe2f8,
-        inset 0 0 27px rgba(255, 53, 189, 0.73),
-        inset 0 0 52px rgba(95, 21, 147, 0.33);
+        0 0 15px rgba(255,53,189,.78),
+        0 0 28px rgba(138,44,255,.52),
+        inset 0 0 3px rgba(255,255,255,.70),
+        inset 0 0 10px rgba(255,226,248,.50),
+        inset 0 0 22px rgba(255,53,189,.34);
 }
 
 /* Grunnstil for alle modusikoner. */
@@ -168,37 +160,13 @@ body {
         filter 0.22s;
 }
 
-/* Ikonene er svakt tent også uten hover. */
-.quiz-card i {
-    color: #87ffad;
-    filter:
-        drop-shadow(0 0 2px #fff)
-        drop-shadow(0 0 7px var(--green))
-        drop-shadow(0 0 15px rgba(29, 185, 84, 0.45));
-}
-
-.hitster-card i {
-    color: #ffe15a;
-    filter:
-        drop-shadow(0 0 2px #fff)
-        drop-shadow(0 0 7px var(--yellow))
-        drop-shadow(0 0 15px rgba(255, 204, 0, 0.45));
-}
-
-.jukebox-card i {
-    color: #ff6574;
-    filter:
-        drop-shadow(0 0 2px #fff)
-        drop-shadow(0 0 7px var(--red))
-        drop-shadow(0 0 15px rgba(255, 64, 82, 0.45));
-}
-
+/* Ikonene er nøytrale uten hover. */
+.quiz-card i,
+.hitster-card i,
+.jukebox-card i,
 .karaoke-card i {
-    color: #fff0fb;
-    filter:
-        drop-shadow(0 0 3px #fff)
-        drop-shadow(0 0 9px var(--pink))
-        drop-shadow(0 0 20px rgba(138, 44, 255, 0.70));
+    color: #a7ada9;
+    filter: none;
 }
 
 /* Kraftigere ikon-neon ved hover/fokus. */
@@ -210,7 +178,7 @@ body {
         drop-shadow(0 0 6px #baffcf)
         drop-shadow(0 0 13px var(--green))
         drop-shadow(0 0 25px #0a8f3c)
-        drop-shadow(0 0 38px rgba(8, 123, 54, 0.75));
+        drop-shadow(0 0 30px rgba(8, 123, 54, 0.64));
 }
 
 .hitster-card:hover i,
@@ -221,7 +189,7 @@ body {
         drop-shadow(0 0 6px #fff4af)
         drop-shadow(0 0 13px var(--yellow))
         drop-shadow(0 0 25px #d79100)
-        drop-shadow(0 0 38px rgba(154, 101, 0, 0.75));
+        drop-shadow(0 0 30px rgba(154, 101, 0, 0.64));
 }
 
 .jukebox-card:hover i,
@@ -232,7 +200,7 @@ body {
         drop-shadow(0 0 6px #ffd2d7)
         drop-shadow(0 0 13px var(--red))
         drop-shadow(0 0 25px #c30e21)
-        drop-shadow(0 0 38px rgba(132, 7, 19, 0.75));
+        drop-shadow(0 0 30px rgba(132, 7, 19, 0.64));
 }
 
 .karaoke-card:hover i,
@@ -243,7 +211,7 @@ body {
         drop-shadow(0 0 7px #ffe2f8)
         drop-shadow(0 0 15px var(--pink))
         drop-shadow(0 0 28px var(--violet))
-        drop-shadow(0 0 42px rgba(95, 21, 147, 0.80));
+        drop-shadow(0 0 32px rgba(95, 21, 147, 0.68));
 }
 
 .mode-card strong {
