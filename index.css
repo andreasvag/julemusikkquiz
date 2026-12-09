@@ -73,10 +73,10 @@ body {
     aspect-ratio: 1 / 1;
     padding: 22px;
 
-    border: 2px solid rgba(255, 255, 255, 0.27);
+    border: 3px solid rgba(255, 255, 255, 0.28);
     border-radius: 22px;
 
-    background: rgba(0, 0, 0, 0.60);
+    background: rgba(0, 18, 8, 0.48);
     color: #fff;
 
     text-align: center;
@@ -94,7 +94,7 @@ body {
 /* Ingen bevegelse eller skalering. Kun lys ved hover/fokus. */
 .mode-card:hover,
 .mode-card:focus-visible {
-    background: rgba(0, 0, 0, 0.80);
+    background: rgba(0, 10, 5, 0.60);
     outline: none;
 }
 
@@ -105,11 +105,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #baffcf,
-        0 0 15px rgba(29, 185, 84, 0.78),
-        0 0 28px rgba(10, 143, 60, 0.50),
-        inset 0 0 3px rgba(255,255,255,.70),
-        inset 0 0 10px rgba(186,255,207,.50),
-        inset 0 0 22px rgba(29,185,84,.34);
+        0 0 13px rgba(29,185,84,.64),
+        0 0 24px rgba(10,143,60,.38),
+        inset 0 0 5px rgba(255,255,255,.62),
+        inset 0 0 15px rgba(186,255,207,.48),
+        inset 0 0 34px rgba(29,185,84,.30);
 }
 
 .hitster-card:hover,
@@ -118,11 +118,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #fff4af,
-        0 0 15px rgba(255, 204, 0, 0.78),
-        0 0 28px rgba(215,145,0,.50),
-        inset 0 0 3px rgba(255,255,255,.70),
-        inset 0 0 10px rgba(255,244,175,.50),
-        inset 0 0 22px rgba(255,204,0,.34);
+        0 0 13px rgba(255,204,0,.64),
+        0 0 24px rgba(215,145,0,.38),
+        inset 0 0 5px rgba(255,255,255,.62),
+        inset 0 0 15px rgba(255,244,175,.48),
+        inset 0 0 34px rgba(255,204,0,.30);
 }
 
 .jukebox-card:hover,
@@ -131,11 +131,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #ffd2d7,
-        0 0 15px rgba(255,64,82,.78),
-        0 0 28px rgba(195,14,33,.50),
-        inset 0 0 3px rgba(255,255,255,.70),
-        inset 0 0 10px rgba(255,210,215,.50),
-        inset 0 0 22px rgba(255,64,82,.34);
+        0 0 13px rgba(255,64,82,.64),
+        0 0 24px rgba(195,14,33,.38),
+        inset 0 0 5px rgba(255,255,255,.62),
+        inset 0 0 15px rgba(255,210,215,.48),
+        inset 0 0 34px rgba(255,64,82,.30);
 }
 
 .karaoke-card:hover,
@@ -144,11 +144,11 @@ body {
     box-shadow:
         0 0 3px #fff,
         0 0 10px #ffe2f8,
-        0 0 15px rgba(255,53,189,.78),
-        0 0 28px rgba(138,44,255,.52),
-        inset 0 0 3px rgba(255,255,255,.70),
-        inset 0 0 10px rgba(255,226,248,.50),
-        inset 0 0 22px rgba(255,53,189,.34);
+        0 0 13px rgba(255,53,189,.64),
+        0 0 24px rgba(138,44,255,.40),
+        inset 0 0 5px rgba(255,255,255,.62),
+        inset 0 0 15px rgba(255,226,248,.48),
+        inset 0 0 34px rgba(255,53,189,.30);
 }
 
 /* Grunnstil for alle modusikoner. */
@@ -160,12 +160,24 @@ body {
         filter 0.22s;
 }
 
-/* Ikonene er nøytrale uten hover. */
-.quiz-card i,
-.hitster-card i,
-.jukebox-card i,
+/* Ikonene har modusfarge uten hover, men ingen glød. */
+.quiz-card i {
+    color: rgba(91, 225, 133, 0.72);
+    filter: none;
+}
+
+.hitster-card i {
+    color: rgba(255, 204, 0, 0.72);
+    filter: none;
+}
+
+.jukebox-card i {
+    color: rgba(255, 64, 82, 0.70);
+    filter: none;
+}
+
 .karaoke-card i {
-    color: #a7ada9;
+    color: rgba(232, 161, 224, 0.74);
     filter: none;
 }
 
