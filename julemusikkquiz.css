@@ -429,3 +429,48 @@ button { cursor: pointer; }
     .master { width: 205px; }
     .neon { width: 75vw; }
 }
+
+/* Ekstra spillinnstillinger */
+.modal-card select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ffffff30;
+    border-radius: 8px;
+    background: #262126;
+    color: #fff;
+    font: inherit;
+}
+.setting-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 10px 0;
+    color: #e5ded8;
+    font-size: 12px;
+    line-height: 1.35;
+}
+.setting-check input {
+    width: auto;
+    margin: 0;
+    accent-color: #1db954;
+}
+
+/* Oppsett kan bli høyere når spillreglene vises. */
+#settingsModal .modal-card {
+    max-height: min(92vh, 850px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.setting-note {
+    margin: 8px 0 14px;
+    padding: 9px 11px;
+    border-left: 3px solid rgba(255, 204, 0, .65);
+    background: rgba(255, 255, 255, .045);
+    line-height: 1.45;
+}
+.master button:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+    filter: grayscale(.45);
+}
