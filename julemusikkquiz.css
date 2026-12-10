@@ -50,7 +50,7 @@ button { cursor: pointer; }
     content: "";
     position: absolute;
     z-index: 0;
-    top: 205px;
+    top: 145px;
     right: 0;
     bottom: 0;
     left: 0;
@@ -66,8 +66,9 @@ button { cursor: pointer; }
 .header {
     position: relative;
     z-index: 2;
-    min-height: 205px;
-    padding: 12px 70px 10px;
+    height: 145px;
+    min-height: 145px;
+    padding: 12px 70px 8px;
     background: var(--green);
     color: #002200;
     text-align: center;
@@ -75,16 +76,16 @@ button { cursor: pointer; }
 
 .header h1 {
     margin: 4px 0;
-    font-size: clamp(21px, 3vw, 42px);
+    font-size: clamp(24px, 3.6vw, 50px);
     text-decoration: underline;
 }
 
 .now-title {
-    min-height: 31px;
-    font-size: clamp(15px, 2vw, 25px);
+    min-height: 22px;
+    font-size: clamp(12px, 1.4vw, 18px);
 }
 
-.timer { font-size: 27px; }
+.timer { font-size: 15px; min-height: 18px; }
 
 .top-actions {
     position: absolute;
@@ -134,7 +135,7 @@ button { cursor: pointer; }
 .stage {
     position: relative;
     z-index: 1;
-    min-height: calc(100vh - 277px);
+    min-height: calc(100vh - 217px);
     overflow: hidden;
     background: transparent;
 }
