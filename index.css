@@ -1,247 +1,100 @@
-:root {
-    --green: #1db954;
-    --yellow: #ffcc00;
-    --red: #ff4052;
-    --pink: #ff35bd;
-    --violet: #8a2cff;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-html,
+:root { --image-ratio: 16 / 9; }
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body {
-    min-height: 100%;
-    margin: 0;
-    background: #06130b;
-    color: #fff;
-    font-family: "Orbitron", sans-serif;
+  background: #160b06;
+  color: #fff;
+  font-family: "Orbitron", sans-serif;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M3 2l8 20 3-8 8-3z' fill='%23ff8a24' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") 2 2, auto;
 }
+.viewport { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #160b06; }
 
-body {
-    cursor:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M3 2l8 20 3-8 8-3z' fill='%231DB954' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
-        2 2,
-        auto;
+/* Bakgrunn og alle lyselementer beskjæres og skaleres som én 16:9-scene. */
+.wall-layer {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: max(100vw, calc(100vh * 16 / 9));
+  height: max(100vh, calc(100vw * 9 / 16));
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(67,23,2,.015),rgba(40,12,1,.04)),
+    url("mur-neon-board-off.jpeg") center / 100% 100% no-repeat;
 }
-
-.home {
-    display: grid;
-    min-height: 100vh;
-    place-items: center;
-    padding: 24px;
-
-    background:
-        radial-gradient(
-            circle at 50% 30%,
-            rgba(29, 107, 59, 0.88),
-            rgba(6, 19, 11, 0.94) 70%
-        ),
-        url("mur.png") center / cover fixed;
+.wall-layer h1 {
+  position: absolute; z-index: 4; left: 50%; top: 8.5%; width: 70%; margin: 0;
+  transform: translateX(-50%); text-align: center; color: #fff9ec;
+  font-size: clamp(26px,3.35vw,62px);
+  text-shadow: 0 0 3px #fff,0 0 9px #ffe0ad,0 0 20px #ff9a2c,0 0 38px rgba(205,48,0,.58);
 }
-
-.home-box {
-    width: min(980px, 94vw);
-    text-align: center;
-}
-
-.home h1 {
-    margin: 0 0 24px;
-    font-size: clamp(30px, 4vw, 58px);
-
-    text-shadow:
-        0 0 8px rgba(255, 255, 255, 0.20),
-        0 0 20px rgba(29, 185, 84, 0.53),
-        0 0 38px rgba(29, 185, 84, 0.27);
-}
-
-.mode-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-    width: min(650px, 88vw);
-    margin: 0 auto;
-}
-
+.mode-grid { display: contents; }
 .mode-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-
-    aspect-ratio: 1 / 1;
-    padding: 22px;
-
-    border: 3px solid rgba(255, 255, 255, 0.28);
-    border-radius: 22px;
-
-    background: rgba(0, 18, 8, 0.48);
-    color: #fff;
-
-    text-align: center;
-    text-decoration: none;
-
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.40);
-    backdrop-filter: blur(7px);
-
-    transition:
-        border-color 0.22s,
-        box-shadow 0.22s,
-        background 0.22s;
+  --core:#fff4c9;--gas:#ff922b;--halo:#d93000;
+  position:absolute;z-index:3;display:grid;place-items:center;padding:1.9%;border:0;
+  background:rgba(36,11,0,.012);color:#fff;text-align:center;text-decoration:none;overflow:visible;
 }
 
-/* Ingen bevegelse eller skalering. Kun lys ved hover/fokus. */
-.mode-card:hover,
-.mode-card:focus-visible {
-    background: rgba(0, 10, 5, 0.60);
-    outline: none;
-}
+/* Kalibrert mot den nye 2048 × 1152-bakgrunnen, inkludert elektrode-svingen. */
+.quiz-card    {left:28.3%;top:19.30%;width:20.10%;height:29.75%;--core:#effff4;--gas:#47ed8a;--halo:#079746}
+.hitster-card {left:51.50%;top:19.30%;width:19.85%;height:29.75%;--core:#fff0b3;--gas:#ff9c26;--halo:#d92d00}
+.jukebox-card {left:28.3%;top:53.6%;width:20.10%;height:29.75%;--core:#fff0b5;--gas:#ff7820;--halo:#d51c00}
+.karaoke-card {left:51.30%;top:53.6%;width:19.85%;height:29.75%;--core:#ffe8fb;--gas:#ef5ec7;--halo:#8b1aa0}
 
-/* Kortglød: lys kjerne, farget ytterglød og farget innerglød. */
-.quiz-card:hover,
-.quiz-card:focus-visible {
-    border-color: #e4ffec;
-    box-shadow:
-        0 0 3px #fff,
-        0 0 10px #baffcf,
-        0 0 13px rgba(29,185,84,.64),
-        0 0 24px rgba(10,143,60,.38),
-        inset 0 0 5px rgba(255,255,255,.62),
-        inset 0 0 15px rgba(186,255,207,.48),
-        inset 0 0 34px rgba(29,185,84,.30);
+.light-frame {position:absolute;z-index:1;inset:-1.1%;width:102.2%;height:102.2%;overflow:visible;pointer-events:none}
+.light-frame path {fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:opacity .22s}
+/*
+ * Avslått rør: lyset i fotografiet kommer hovedsakelig ovenfra og fra sidene.
+ * Derfor ligger skyggen litt ned og inn mot midten av installasjonen. Den myke,
+ * forskjøvne skyggen gir inntrykk av 25–40 mm avstand fra teglveggen.
+ */
+.tube-shadow {
+  stroke: rgba(25, 7, 1, .40);
+  stroke-width: 5px;
+  filter: blur(3.2px);
+  opacity: .58;
+  transition: opacity .16s ease, filter .16s ease;
 }
+.left-frame .tube-shadow  { transform: translate(4px, 7px); }
+.right-frame .tube-shadow { transform: translate(-4px, 7px); }
 
-.hitster-card:hover,
-.hitster-card:focus-visible {
-    border-color: #fff9d8;
-    box-shadow:
-        0 0 3px #fff,
-        0 0 10px #fff4af,
-        0 0 13px rgba(255,204,0,.64),
-        0 0 24px rgba(215,145,0,.38),
-        inset 0 0 5px rgba(255,255,255,.62),
-        inset 0 0 15px rgba(255,244,175,.48),
-        inset 0 0 34px rgba(255,204,0,.30);
+/* Tent rør: veggrefleksen er også forskjøvet svakt nedover for å understreke
+   avstanden til veggen, mens gasskolonnen og kjernen følger selve glasset. */
+.wall-reflection {
+  stroke: var(--halo);
+  stroke-width: 24px;
+  filter: blur(16px);
+  transform: translate(0, 5px);
+  opacity: 0;
 }
-
-.jukebox-card:hover,
-.jukebox-card:focus-visible {
-    border-color: #ffe8eb;
-    box-shadow:
-        0 0 3px #fff,
-        0 0 10px #ffd2d7,
-        0 0 13px rgba(255,64,82,.64),
-        0 0 24px rgba(195,14,33,.38),
-        inset 0 0 5px rgba(255,255,255,.62),
-        inset 0 0 15px rgba(255,210,215,.48),
-        inset 0 0 34px rgba(255,64,82,.30);
+.gas-bloom {
+  stroke: var(--halo);
+  stroke-width: 12px;
+  filter: blur(6px);
+  opacity: 0;
 }
-
-.karaoke-card:hover,
-.karaoke-card:focus-visible {
-    border-color: #fff0fb;
-    box-shadow:
-        0 0 3px #fff,
-        0 0 10px #ffe2f8,
-        0 0 13px rgba(255,53,189,.64),
-        0 0 24px rgba(138,44,255,.40),
-        inset 0 0 5px rgba(255,255,255,.62),
-        inset 0 0 15px rgba(255,226,248,.48),
-        inset 0 0 34px rgba(255,53,189,.30);
+.gas-tube {
+  stroke: var(--gas);
+  stroke-width: 6px;
+  filter: drop-shadow(0 0 4px var(--gas)) drop-shadow(0 0 11px var(--halo));
+  opacity: 0;
 }
-
-/* Grunnstil for alle modusikoner. */
-.mode-card i {
-    font-size: 50px;
-
-    transition:
-        color 0.22s,
-        filter 0.22s;
+.hot-core {
+  stroke: var(--core);
+  stroke-width: 2.1px;
+  filter: drop-shadow(0 0 2px #fff4d2);
+  opacity: 0;
 }
-
-/* Ikonene har modusfarge uten hover, men ingen glød. */
-.quiz-card i {
-    color: rgba(91, 225, 133, 0.72);
-    filter: none;
-}
-
-.hitster-card i {
-    color: rgba(255, 204, 0, 0.72);
-    filter: none;
-}
-
-.jukebox-card i {
-    color: rgba(255, 64, 82, 0.70);
-    filter: none;
-}
-
-.karaoke-card i {
-    color: rgba(232, 161, 224, 0.74);
-    filter: none;
-}
-
-/* Kraftigere ikon-neon ved hover/fokus. */
-.quiz-card:hover i,
-.quiz-card:focus-visible i {
-    color: #e4ffec;
-    filter:
-        drop-shadow(0 0 2px #fff)
-        drop-shadow(0 0 6px #baffcf)
-        drop-shadow(0 0 13px var(--green))
-        drop-shadow(0 0 25px #0a8f3c)
-        drop-shadow(0 0 30px rgba(8, 123, 54, 0.64));
-}
-
-.hitster-card:hover i,
-.hitster-card:focus-visible i {
-    color: #fff9d8;
-    filter:
-        drop-shadow(0 0 2px #fff)
-        drop-shadow(0 0 6px #fff4af)
-        drop-shadow(0 0 13px var(--yellow))
-        drop-shadow(0 0 25px #d79100)
-        drop-shadow(0 0 30px rgba(154, 101, 0, 0.64));
-}
-
-.jukebox-card:hover i,
-.jukebox-card:focus-visible i {
-    color: #ffe8eb;
-    filter:
-        drop-shadow(0 0 2px #fff)
-        drop-shadow(0 0 6px #ffd2d7)
-        drop-shadow(0 0 13px var(--red))
-        drop-shadow(0 0 25px #c30e21)
-        drop-shadow(0 0 30px rgba(132, 7, 19, 0.64));
-}
-
-.karaoke-card:hover i,
-.karaoke-card:focus-visible i {
-    color: #fff;
-    filter:
-        drop-shadow(0 0 3px #fff)
-        drop-shadow(0 0 7px #ffe2f8)
-        drop-shadow(0 0 15px var(--pink))
-        drop-shadow(0 0 28px var(--violet))
-        drop-shadow(0 0 32px rgba(95, 21, 147, 0.68));
-}
-
-.mode-card strong {
-    margin: 17px 0 9px;
-    font-size: clamp(22px, 2vw, 28px);
-    line-height: 1.08;
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.13);
-}
-
-.mode-card span {
-    color: #d8e7dc;
-    font-size: 12px;
-    line-height: 1.4;
-}
-
-@media (max-width: 850px) {
-    .mode-grid {
-        grid-template-columns: 1fr;
-        width: min(350px, 86vw);
-    }
-}
+.card-content {position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+.mode-card i {color:color-mix(in srgb,var(--gas) 58%,transparent);font-size:clamp(28px,3vw,53px);transition:color .22s,filter .22s}
+.mode-card strong {margin:6.2% 0 3%;font-size:clamp(15px,1.63vw,30px);line-height:1.05;text-shadow:0 2px 4px #000}
+.mode-card small {max-width:88%;color:#fff3e8;font-size:clamp(7px,.73vw,13px);line-height:1.35;text-shadow:0 2px 4px #000}
+.mode-card:hover,.mode-card:focus-visible {outline:none}
+.mode-card:hover .tube-shadow,.mode-card:focus-visible .tube-shadow {opacity:0;filter:blur(7px)}
+.mode-card:hover .wall-reflection,.mode-card:focus-visible .wall-reflection {opacity:.31}
+.mode-card:hover .gas-bloom,.mode-card:focus-visible .gas-bloom {opacity:.68}
+.mode-card:hover .gas-tube,.mode-card:focus-visible .gas-tube {opacity:1}
+.mode-card:hover .hot-core,.mode-card:focus-visible .hot-core {opacity:.98}
+.mode-card:hover i,.mode-card:focus-visible i {color:var(--core);filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--gas)) drop-shadow(0 0 17px var(--halo))}
+.mode-card.igniting .gas-bloom,.mode-card.igniting .gas-tube,.mode-card.igniting .hot-core,.mode-card.igniting i {animation:neon-ignite .68s linear both}
+@keyframes neon-ignite {0%{opacity:0}10%{opacity:.78}18%{opacity:.12}29%{opacity:1}40%{opacity:.32}55%{opacity:1}70%{opacity:.76}100%{opacity:1}}
+@media(max-width:760px){.wall-layer h1{width:78%;font-size:clamp(21px,5vw,43px)}.mode-card strong{font-size:clamp(13px,2.1vw,22px)}.mode-card small{font-size:clamp(6px,1vw,10px)}}
