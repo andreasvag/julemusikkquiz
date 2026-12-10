@@ -474,3 +474,43 @@ button { cursor: pointer; }
     cursor: not-allowed;
     filter: grayscale(.45);
 }
+
+/* Ny hovedlayout: transport ved treet, løsningsord nederst. */
+.stage { padding-bottom: 118px; }
+.center .controls {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 6;
+}
+.bottom-word-panel {
+    position: absolute;
+    z-index: 7;
+    left: 50%;
+    right: auto;
+    bottom: 10px;
+    width: min(96vw, 1700px);
+    transform: translateX(-50%);
+    margin: 0;
+    text-align: center;
+    pointer-events: none;
+}
+.bottom-word-panel .word,
+.bottom-word-panel .anagram {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: clamp(25px, 3.5vw, 62px);
+    letter-spacing: clamp(4px, .9vw, 17px);
+}
+.bottom-word-panel .hidden { display: none !important; }
+@media(max-width:900px){
+    .stage{padding-bottom:96px}
+    .bottom-word-panel{bottom:8px}
+    .bottom-word-panel .word,.bottom-word-panel .anagram{font-size:clamp(19px,4vw,36px);letter-spacing:4px}
+    .center .controls{bottom:10px}
+}
