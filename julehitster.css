@@ -221,3 +221,20 @@ body.is-playing .sleigh-core {
     .settings-card > h2 { padding-top: 15px; }
     .settings-scroll { padding-bottom: 12px; }
 }
+
+/* Julepynt: sleden forankres nede til venstre i midtfeltet. */
+.neon-sleigh {
+    top: auto;
+    left: 3%;
+    bottom: 1%;
+    width: min(390px, 30vw);
+    transform: none;
+    transform-origin: left bottom;
+}
+@media (max-width: 1050px) {
+    .neon-sleigh {
+        left: 2%;
+        bottom: 2%;
+        width: min(310px, 34vw);
+    }
+}

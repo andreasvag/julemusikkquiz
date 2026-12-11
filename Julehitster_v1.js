@@ -513,7 +513,13 @@ async function startRound() {
     await fadeTo(1, 1000);
 }
 
-function reveal() {
+function archiveRevealedSong(song = state.current) {
+    if (!song || state.revealed.some(item => item.uri === song.uri)) return;
+    state.revealed.push(song);
+    timeline();
+    historyList();
+}
+function reveal(archiveImmediately = true) {
     if (!state.roundStarted || state.answerShown) return;
     if (cfg().mode === 'original' && state.guessYear === null) {
         toast('Marker først lagets plassering på tidslinjen.', true);
@@ -537,10 +543,8 @@ function reveal() {
             ? `Riktig plassert! ${state.current.year} passer i valgt intervall.`
             : `Feil plassert. Låten er fra ${state.current.year} og går i skrotebunken.`;
         $('#originalDecision').classList.remove('hidden');
-    } else {
-        if (!state.revealed.some(song => song.uri === state.current.uri)) state.revealed.push(state.current);
-        timeline();
-        historyList();
+    } else if (archiveImmediately) {
+        archiveRevealedSong(state.current);
     }
     controls();
 }
@@ -550,8 +554,12 @@ async function nextRound() {
     state.nextTransition = true;
     controls();
     try {
+        const departingSong = state.current;
+        const shouldArchiveAfterTransition = cfg().mode !== 'original'
+            && departingSong
+            && !state.revealed.some(song => song.uri === departingSong.uri);
         if (!state.answerShown && state.roundStarted) {
-            reveal();
+            reveal(false);
             for (let seconds = 4; seconds > 0; seconds--) {
                 $('#next').innerHTML = `<i class="fas fa-hourglass-half"></i>Neste låt om ${seconds}`;
                 await sleep(1000);
@@ -559,6 +567,7 @@ async function nextRound() {
         }
         if (state.roundStarted) await fadeTo(0, 900);
         try { await state.player?.pause(); } catch (error) { console.warn(error); }
+        if (shouldArchiveAfterTransition) archiveRevealedSong(departingSong);
         state.isPlaying = false;
         state.roundStarted = false;
         state.backgroundMode = false;
@@ -682,10 +691,8 @@ function archivePreviousScannedSong(nextUri) {
         if (state.decisionPending) toast('Avgjør forrige runde før neste kort skannes.', true);
         return;
     }
-    if (!state.revealed.some(song => song.uri === previous.uri)) state.revealed.push(previous);
+    archiveRevealedSong(previous);
     state.answerShown = true;
-    timeline();
-    historyList();
 }
 
 function handleExternallySelectedTrack(playerState) {
