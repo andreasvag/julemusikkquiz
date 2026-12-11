@@ -15,6 +15,10 @@ const state = {
     deviceId: null,
     songs: [],
     unused: [],
+    queue: [],
+    queueIndex: -1,
+    gameStarted: false,
+    gamePhase: 'setup',
     current: null,
     revealed: [],
     volume: 1,
@@ -431,6 +435,14 @@ async function fadeTo(targetVolume, duration = 900) {
     }
 }
 
+function shuffled(items) {
+    const result = [...items];
+    for (let index = result.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1));
+        [result[index], result[other]] = [result[other], result[index]];
+    }
+    return result;
+}
 function remainingCount() {
     return state.unused.length;
 }
@@ -449,28 +461,34 @@ function updateRoundHeader() {
 
 function controls() {
     const original = cfg().mode === 'original';
-    $('#start').disabled = !state.roundReady || state.roundStarted;
-    $('#play').disabled = !state.roundStarted;
-    $('#backgroundVolume').disabled = !state.roundStarted;
-    $('#reveal').disabled = !state.roundStarted || state.answerShown || (original && state.guessYear === null);
-    $('#next').disabled = original || state.finished || !state.current || state.nextTransition;
-    $('#resolveRound').disabled = !original || !state.decisionPending;
+    const started = state.gameStarted;
+    $('#new').disabled = started;
+    $('#start').disabled = !started || original || !state.roundReady || state.roundStarted;
+    $('#play').disabled = !started || !state.roundStarted;
+    $('#backgroundVolume').disabled = !started || !state.roundStarted;
+    $('#reveal').disabled = !started || !state.roundStarted || state.answerShown || (original && state.guessYear === null);
+    $('#next').disabled = !started || original || state.finished || !state.current || state.nextTransition;
+    $('#resolveRound').disabled = !started || !original || !state.decisionPending;
+    if (!started) {
+        $('#round').textContent = `KLAR · ${playableSongs().length} LÅTER`;
+        $('#status').textContent = 'Spillelisten er klar. Trykk Start spillet.';
+    }
 }
 
 async function prepare() {
-    if (state.songs.some(song => song.status === 'unchecked')) {
-        toast('Kjør automatisk kontroll først', true);
+    if (!state.gameStarted) {
+        toast('Trykk Start spillet først.', true);
         return false;
     }
-    if (!state.unused.length) {
-        state.unused = playableSongs().filter(song => !state.revealed.some(revealed => revealed.uri === song.uri));
-    }
-    if (!state.unused.length) {
+    if (cfg().mode === 'original') return false;
+    if (state.queueIndex + 1 >= state.queue.length) {
         finishGame();
         return false;
     }
-    state.current = state.unused.splice(Math.floor(Math.random() * state.unused.length), 1)[0];
-    state.round++;
+    state.queueIndex++;
+    state.current = state.queue[state.queueIndex];
+    state.unused = state.queue.slice(state.queueIndex + 1);
+    state.round = state.queueIndex + 1;
     state.roundReady = true;
     state.roundStarted = false;
     state.answerShown = false;
@@ -478,6 +496,7 @@ async function prepare() {
     state.guessYear = null;
     state.placementCorrect = null;
     state.decisionPending = false;
+    state.gamePhase = 'ready';
     $('#originalDecision').classList.add('hidden');
     $('#artistCorrect').checked = false;
     $('#titleCorrect').checked = false;
@@ -485,16 +504,61 @@ async function prepare() {
     $('#clock').classList.add('clock-hidden');
     $('#answer').classList.add('hidden');
     $('#mystery').classList.remove('hidden');
-    $('#status').textContent = cfg().mode === 'original' ? `${activeTeam().name} gjør seg klar og plasserer kortet.` : 'Gjør dere klare.';
+    $('#status').textContent = state.round === 1
+        ? 'Første låt er klar. Trykk Start første låt.'
+        : 'Neste låt er klar.';
+    $('#start').innerHTML = state.round === 1
+        ? '<i class="fas fa-play-circle"></i>Start første låt'
+        : '<i class="fas fa-play-circle"></i>Start låten';
     $('#next').innerHTML = '<i class="fas fa-step-forward"></i>Neste låt';
     controls();
     return true;
+}
+async function startGame() {
+    if (state.gameStarted) return;
+    if (state.songs.some(song => song.status === 'unchecked')) {
+        toast('Kjør automatisk kontroll først.', true);
+        return;
+    }
+    const approved = playableSongs();
+    if (!approved.length) {
+        toast('Ingen godkjente låter er klare til spill.', true);
+        return;
+    }
+    try { await state.player?.pause(); } catch (error) { console.warn(error); }
+    state.current = null;
+    state.revealed = [];
+    state.round = 0;
+    state.roundReady = false;
+    state.roundStarted = false;
+    state.answerShown = false;
+    state.nextTransition = false;
+    state.finished = false;
+    state.backgroundMode = false;
+    state.gameStarted = true;
+    state.gamePhase = 'ready';
+    $('#new').innerHTML = '<i class="fas fa-check"></i>Spillet er startet';
+    if (cfg().mode === 'original') {
+        state.unused = [...approved];
+        $('#round').textContent = `KLAR · ${approved.length} KORT`;
+        $('#status').textContent = `${activeTeam().name} starter. Skann det første kortet.`;
+        renderOriginalUI();
+        controls();
+        return;
+    }
+    state.queue = shuffled(approved);
+    state.queueIndex = -1;
+    state.unused = [...state.queue];
+    timeline();
+    historyList();
+    await prepare();
 }
 
 async function startRound() {
     if (!state.roundReady || !state.current || !state.deviceId) return;
     state.roundReady = false;
     state.roundStarted = true;
+    state.gamePhase = 'playing';
     state.backgroundMode = false;
     state.fadeGeneration++;
     await state.player.setVolume(0);
@@ -696,11 +760,13 @@ function archivePreviousScannedSong(nextUri) {
 }
 
 function handleExternallySelectedTrack(playerState) {
+    if (!state.gameStarted) return;
     const uri = playerState?.track_window?.current_track?.uri;
     if (!uri) return;
 
     const song = state.songs.find(candidate => candidate.uri === uri);
     if (!song || state.current?.uri === uri) return;
+    if (cfg().mode !== 'original') return;
 
     archivePreviousScannedSong(uri);
 
@@ -888,7 +954,7 @@ $('#auditBtn').onclick = () => { $('#auditModal').classList.remove('hidden'); re
 $('#closeAudit').onclick = () => $('#auditModal').classList.add('hidden');
 $('#runAudit').onclick = runAudit;
 $('#clearBtn').onclick = () => { localStorage.removeItem(answerKey()); location.reload(); };
-$('#new').onclick = prepare;
+$('#new').onclick = startGame;
 $('#start').onclick = startRound;
 $('#play').onclick = () => state.roundStarted && state.player?.togglePlay();
 $('#backgroundVolume').onclick = toggleBackgroundVolume;
