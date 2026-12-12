@@ -22,5 +22,44 @@ function renderWord(){if(!state.solution)return;const box=$('#wordDisplay');box.
 function syncControls(){const c=cfg(),allowed=c.songOrder!=='solution';if(c.songOrder!=='random')$('#anagramDisplay').classList.add('hidden');$('#shuffleAnagram').disabled=!allowed;$('#revealNext').classList.toggle('hidden',!c.manualHints)}function openSettings(){const c=cfg();$('#settingsModal').classList.remove('hidden');$('#redirectText').textContent=c.redirectUri;$('#songOrderInput').value=c.songOrder;$('#autoRevealInput').checked=c.autoReveal;$('#manualHintsInput').checked=c.manualHints;$('#showAnagramInput').checked=c.showAnagram;$('#showAnagramInput').disabled=c.songOrder!=='random'}function saveSettings(){localStorage.jqClientId=$('#clientIdInput').value.trim();localStorage.jqPlaylistId=$('#playlistInput').value.trim();localStorage.jqWords=$('#wordsInput').value;localStorage.jqFade=$('#fadeInput').value;localStorage.jqSongOrder=$('#songOrderInput').value;localStorage.jqAutoReveal=$('#autoRevealInput').checked;localStorage.jqManualHints=$('#manualHintsInput').checked;localStorage.jqShowAnagram=$('#showAnagramInput').checked;$('#settingsModal').classList.add('hidden');login()}
 function init(){if(!state.token||state.player)return;state.player=new Spotify.Player({name:'Andys julemusikkquiz',getOAuthToken:async cb=>{if(Date.now()>state.expiresAt-60000)await refresh();cb(state.token)},volume:1});state.player.addListener('ready',async({device_id})=>{state.deviceId=device_id;await api('https://api.spotify.com/v1/me/player',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_ids:[device_id],play:false})});await loadPlaylist()});state.player.addListener('player_state_changed',s=>{if(!s)return;state.playing=!s.paused;const t=state.tracks.find(x=>x.uri===s.track_window?.current_track?.uri);if(t){state.current=state.quizTracks.find(x=>x.uri===t.uri)||t;assign(state.current);addPlayed(state.current);$('#songTitle').textContent=`🎵 ${t.name} · ${t.artist}`;renderWord()}$('#playBtn').innerHTML=s.paused?'<i class="fas fa-play"></i>':'<i class="fas fa-pause"></i>';sendState()});state.player.connect();setInterval(async()=>{const s=await state.player?.getCurrentState();if(s){$('#currentTime').textContent=`${Math.floor(s.position/60000)}:${String(Math.floor(s.position/1000)%60).padStart(2,'0')}`;sendState()}},1000)}
 const channel='BroadcastChannel'in window?new BroadcastChannel('andys-julequiz'):null;function snapshot(){return{type:'state',songTitle:$('#songTitle').textContent,time:$('#currentTime').textContent,playing:state.playing,activePosition:Number.isInteger(state.current?.solutionPosition)?state.current.solutionPosition+1:null,playedCount:state.playedPositions.size,revealed:state.revealed.size,total:state.solution?.length||0,order:cfg().songOrder}}function sendState(){channel?.postMessage(snapshot())}function remote(a){({newQuiz,artistKey:()=>$('#artistKeyPanel').classList.toggle('hidden'),revealCurrent,revealNext,showAnswer,shuffle:reshuffle,play:()=>$('#playBtn').click(),next:()=>move(1),prev:()=>move(-1),showAnagram:()=>toggleAnagram(),showSolution:()=>$('#wordDisplay').classList.toggle('hidden')}[a]?.());setTimeout(sendState,80)}channel?.addEventListener('message',e=>{if(e.data?.type==='command')remote(e.data.action);if(e.data?.type==='request-state')sendState()});
-$('#songOrderInput').onchange=()=>$('#showAnagramInput').disabled=$('#songOrderInput').value!=='random';$('#homeBtn').onclick=()=>location.href='index.html';$('#controllerBtn').onclick=()=>window.open('Julemusikkquiz-kontroller.html','quizmaster','width=520,height=820');$('#settingsBtn').onclick=openSettings;$('#closeSettings').onclick=()=>$('#settingsModal').classList.add('hidden');$('#saveSettings').onclick=saveSettings;$('#logoutBtn').onclick=()=>{localStorage.removeItem('jqTokens');location.reload()};$('#newGame').onclick=newQuiz;$('#toggleArtistKey').onclick=()=>$('#artistKeyPanel').classList.toggle('hidden');$('#closeArtistKey').onclick=()=>$('#artistKeyPanel').classList.add('hidden');$('#hideMaster').onclick=()=>{$('#masterPanel').classList.add('collapsed');$('#masterToggle').classList.remove('hidden')};$('#masterToggle').onclick=()=>{$('#masterPanel').classList.remove('collapsed');$('#masterToggle').classList.add('hidden')};$('#revealCurrent').onclick=revealCurrent;$('#revealNext').onclick=revealNext;$('#showAnswer').onclick=showAnswer;$('#shuffleAnagram').onclick=reshuffle;$('#playBtn').onclick=()=>state.current?state.player?.togglePlay():(state.quizTracks[0]&&playTrack(state.quizTracks[0]));$('#nextBtn').onclick=()=>move(1);$('#prevBtn').onclick=()=>move(-1);$('#filterTracks').oninput=e=>renderPlaylist(e.target.value);$$('[data-action]').forEach(b=>b.onclick=()=>({played:()=>$('#playedPanel').classList.toggle('hidden'),playlist:()=>$('#playlistPanel').classList.toggle('hidden'),artistkey:()=>$('#artistKeyPanel').classList.toggle('hidden'),anagram:()=>toggleAnagram(),solution:()=>$('#wordDisplay').classList.toggle('hidden')}[b.dataset.action]?.()));
+function printArtistKey() {
+    const entries = [...state.artistLetterMap.entries()].map(([id, letter]) => ({
+        letter,
+        artist: state.tracks.find(track => track.artistId === id)?.mainArtist || id
+    })).sort((a, b) => a.artist.localeCompare(b.artist, 'nb'));
+    if (!entries.length) {
+        toast('Last inn spillelisten før du skriver ut artistnøkkelen.', true);
+        return;
+    }
+    const printWindow = window.open('', '_blank', 'width=800,height=900');
+    if (!printWindow) {
+        toast('Nettleseren blokkerte utskriftsvinduet. Tillat popup-vinduer.', true);
+        return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(`<!DOCTYPE html><html lang="no"><head><meta charset="UTF-8"><title>Artistnøkkel</title><style>
+      @page { size: A4 portrait; margin: 15mm; }
+      body { font: 11pt Arial, sans-serif; color: #000; margin: 0; }
+      h1 { font-size: 17pt; margin: 0 0 12mm; }
+      table { width: 100%; border-collapse: collapse; }
+      td { padding: 2.5mm 2mm; border-bottom: 1px solid #ddd; }
+      td:first-child { width: 20mm; font-weight: bold; }
+      tr { break-inside: avoid; }
+      @media print { button { display: none; } }
+    </style></head><body><h1>Artistnøkkel</h1><table id="artistRows"></table></body></html>`);
+    printWindow.document.close();
+    const table = printWindow.document.getElementById('artistRows');
+    for (const entry of entries) {
+        const row = printWindow.document.createElement('tr');
+        for (const value of [entry.letter, entry.artist]) {
+            const cell = printWindow.document.createElement('td');
+            cell.textContent = value;
+            row.append(cell);
+        }
+        table.append(row);
+    }
+    printWindow.focus();
+    printWindow.print();
+}
+$('#songOrderInput').onchange=()=>$('#showAnagramInput').disabled=$('#songOrderInput').value!=='random';$('#homeBtn').onclick=()=>location.href='index.html';$('#controllerBtn').onclick=()=>window.open('Julemusikkquiz-kontroller.html','quizmaster','width=520,height=820');$('#settingsBtn').onclick=openSettings;$('#printArtistKeyBtn').onclick=printArtistKey;$('#closeSettings').onclick=()=>$('#settingsModal').classList.add('hidden');$('#saveSettings').onclick=saveSettings;$('#logoutBtn').onclick=()=>{localStorage.removeItem('jqTokens');location.reload()};$('#newGame').onclick=newQuiz;$('#toggleArtistKey').onclick=()=>$('#artistKeyPanel').classList.toggle('hidden');$('#closeArtistKey').onclick=()=>$('#artistKeyPanel').classList.add('hidden');$('#hideMaster').onclick=()=>{$('#masterPanel').classList.add('collapsed');$('#masterToggle').classList.remove('hidden')};$('#masterToggle').onclick=()=>{$('#masterPanel').classList.remove('collapsed');$('#masterToggle').classList.add('hidden')};$('#revealCurrent').onclick=revealCurrent;$('#revealNext').onclick=revealNext;$('#showAnswer').onclick=showAnswer;$('#shuffleAnagram').onclick=reshuffle;$('#playBtn').onclick=()=>state.current?state.player?.togglePlay():(state.quizTracks[0]&&playTrack(state.quizTracks[0]));$('#nextBtn').onclick=()=>move(1);$('#prevBtn').onclick=()=>move(-1);$('#filterTracks').oninput=e=>renderPlaylist(e.target.value);$$('[data-action]').forEach(b=>b.onclick=()=>({played:()=>$('#playedPanel').classList.toggle('hidden'),playlist:()=>$('#playlistPanel').classList.toggle('hidden'),artistkey:()=>$('#artistKeyPanel').classList.toggle('hidden'),anagram:()=>toggleAnagram(),solution:()=>$('#wordDisplay').classList.toggle('hidden')}[b.dataset.action]?.()));
 (async()=>{try{const q=new URLSearchParams(location.search);if(q.get('code')){if(q.get('state')!==sessionStorage.jqState)throw Error('Ugyldig OAuth state');await exchange(q.get('code'))}await restore();if(state.token&&window.Spotify)init();else toast('Klikk på tannhjulet for å koble til Spotify.')}catch(e){toast(e.message,true)}})();window.onSpotifyWebPlaybackSDKReady=()=>{if(state.token)init()};
