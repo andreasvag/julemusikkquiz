@@ -13,3 +13,10 @@
     .stage .controls { bottom: 115px; }
     .stage .bottom-word-panel { bottom: 29px; }
 }
+
+/* Skjul løsningsordene til quizmaster aktivt åpner feltet. */
+.secret-words{margin:10px 0;border:1px solid #ffffff35;border-radius:9px;background:#0a160e;}
+.secret-words summary{padding:12px;cursor:pointer;color:#ffdc52;font-size:13px;list-style-position:inside;}
+.secret-words[open]{padding-bottom:10px;}
+.secret-words .field{margin:8px 12px;}
+.secret-words input{width:100%;}
